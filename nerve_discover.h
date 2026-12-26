@@ -205,6 +205,7 @@ void   nd_print(const nd_expr *e, char *const *var_names, FILE *out);
 /* Hard ceilings. A closed-form law that needs more than this many nodes is
  * not a law, and these let every scratch buffer be a fixed size. */
 #define ND__CAP      192   /* absolute max nodes in a tree                  */
+#define ND__BLOCK    64    /* rows evaluated per instruction in the search  */
 #define ND__MAXCONST  24   /* constants the polish step will touch          */
 #define ND__BIG      1e30  /* anything larger is treated as a blown-up fit  */
 
@@ -424,15 +425,81 @@ static int nd__run(const nd__ins *code, int nc, const double *x,
     return (*out == *out) && *out < ND__BIG && *out > -ND__BIG;
 }
 
+/* The same expression over up to ND__BLOCK rows at once. The interpreter's
+ * dispatch is paid once per block instead of once per row, and what is left is
+ * short loops over contiguous columns that the compiler can vectorise.
+ *
+ * `cols` holds the inputs column-major (cols[var*n + row]). Every element goes
+ * through exactly the operations nd__run would apply, in the same order, so
+ * the search takes the same path and finds the same equations - only sooner.
+ *
+ * Variables are pushed as pointers into `cols`, not copied. `buf` provides one
+ * block per stack level for everything computed. */
+#if defined(__GNUC__) && !defined(__clang__)
+#  define ND__IVDEP _Pragma("GCC ivdep")
+#else
+#  define ND__IVDEP
+#endif
+#define ND__EACH(expr) do { ND__IVDEP \
+        for (j = 0; j < m; j++) o[j] = (expr); } while (0)
+
+static int nd__run_block(const nd__ins *code, int nc, const double *cols,
+                         int n, int row, int m, double *buf, double *out){
+    const double *stk[ND__CAP + 2];
+    int i, j, sp = 0, ok = 1;
+    for (i = 0; i < nc; i++){
+        int t = code[i].type;
+        if (t == ND__VAR){
+            stk[sp++] = cols + (size_t)code[i].var * n + row;
+        } else if (t == ND__CONST){
+            double *o = buf + (size_t)sp * ND__BLOCK, v = code[i].val;
+            ND__EACH(v);
+            stk[sp++] = o;
+        } else if (nd__arity(t) == 1){
+            const double *a; double *o;
+            if (sp < 1) return 0;
+            a = stk[sp-1]; o = buf + (size_t)(sp-1) * ND__BLOCK;
+            switch (t){
+                case ND__NEG:  ND__EACH(-a[j]); break;
+                case ND__SQR:  ND__EACH(a[j] * a[j]); break;
+                case ND__INV:  ND__EACH(fabs(a[j]) < 1e-12 ? 1.0 : 1.0 / a[j]); break;
+                case ND__SQRT: ND__EACH(sqrt(fabs(a[j]))); break;
+                default: for (j = 0; j < m; j++) o[j] = nd__apply1(t, a[j]); break;
+            }
+            stk[sp-1] = o;
+        } else {
+            const double *a, *b; double *o;
+            if (sp < 2) return 0;
+            a = stk[sp-2]; b = stk[sp-1]; o = buf + (size_t)(sp-2) * ND__BLOCK;
+            switch (t){
+                case ND__ADD: ND__EACH(a[j] + b[j]); break;
+                case ND__SUB: ND__EACH(a[j] - b[j]); break;
+                case ND__MUL: ND__EACH(a[j] * b[j]); break;
+                default:      ND__EACH(fabs(b[j]) < 1e-12 ? 1.0 : a[j] / b[j]); break;
+            }
+            stk[sp-2] = o;
+            sp--;
+        }
+    }
+    if (sp != 1) return 0;
+    for (j = 0; j < m; j++){
+        double v = stk[0][j];
+        out[j] = v;
+        ok &= (v < ND__BIG) & (v > -ND__BIG);     /* false for NaN too */
+    }
+    return ok;
+}
+
 /* ======================================================================== */
 /*  Fitness: linear scaling (Keijzer 2003) + a parsimony pressure           */
 /* ======================================================================== */
 typedef struct {
-    const double *X, *y;
+    const double *y;
+    double *cols;              /* the inputs, column-major                 */
     int     n, nv;
     double  ystd, ymean;
     double *pred;              /* n scratch predictions                    */
-    double *stk;               /* evaluation stack                         */
+    double *stk;               /* evaluation stack, ND__BLOCK per level    */
     nd__ins code[ND__CAP];     /* compiled candidate                       */
     int     ncode;             /* how much of it the last predict used     */
 } nd__data;
@@ -443,9 +510,11 @@ static int nd__predict(const nd__node *t, nd__data *d){
     nd__emit(t, d->code, &nc);
     d->ncode = nc;
     if (nc <= 0 || nc >= ND__CAP) return 0;
-    for (i = 0; i < d->n; i++)
-        if (!nd__run(d->code, nc, &d->X[(size_t)i * d->nv], d->stk, &d->pred[i]))
+    for (i = 0; i < d->n; i += ND__BLOCK){
+        int m = d->n - i < ND__BLOCK ? d->n - i : ND__BLOCK;
+        if (!nd__run_block(d->code, nc, d->cols, d->n, i, m, d->stk, d->pred + i))
             return 0;
+    }
     return 1;
 }
 
@@ -813,10 +882,16 @@ nd_model *nd_fit(const double *X, const double *y, int n, int nvars,
     nd__ops(&ctx, opt.ops);
 
     /* ---- data + scratch ------------------------------------------------ */
-    d.X = X; d.y = y; d.n = n; d.nv = nvars;
+    d.y = y; d.n = n; d.nv = nvars;
     d.pred = (double *)malloc(sizeof(double) * (size_t)n);
-    d.stk  = (double *)malloc(sizeof(double) * (ND__CAP + 2));
-    if (!d.pred || !d.stk){ free(d.pred); free(d.stk); return NULL; }
+    d.stk  = (double *)malloc(sizeof(double) * (ND__CAP + 2) * ND__BLOCK);
+    d.cols = (double *)malloc(sizeof(double) * (size_t)n * (size_t)nvars);
+    if (!d.pred || !d.stk || !d.cols){
+        free(d.pred); free(d.stk); free(d.cols); return NULL;
+    }
+    for (i = 0; i < n; i++)
+        for (k = 0; k < nvars; k++)
+            d.cols[(size_t)k * n + i] = X[(size_t)i * nvars + k];
     {   double m = 0, v = 0;
         for (i = 0; i < n; i++) m += y[i];
         m /= n;
@@ -831,7 +906,7 @@ nd_model *nd_fit(const double *X, const double *y, int n, int nvars,
     pars = (double *)   malloc(sizeof(double)     * (size_t)ISL);
     if (!pop || !next || !sc || !pars){
         free(pop); free(next); free(sc); free(pars);
-        free(d.pred); free(d.stk);
+        free(d.pred); free(d.stk); free(d.cols);
         return NULL;
     }
     nd__archive_init(&ar, opt.max_nodes);
@@ -968,11 +1043,11 @@ nd_model *nd_fit(const double *X, const double *y, int n, int nvars,
      * genuinely worth their nodes: walking up in complexity, an entry stays
      * only if it beats everything simpler. That is the Pareto front. */
     model = (nd_model *)malloc(sizeof(nd_model));
-    if (!model){ nd__archive_clear(&ar); free(d.pred); free(d.stk); return NULL; }
+    if (!model){ nd__archive_clear(&ar); free(d.pred); free(d.stk); free(d.cols); return NULL; }
     model->front = (nd_expr *)malloc(sizeof(nd_expr) * (size_t)(ar.cap + 1));
     model->count = 0;
     model->nvars = nvars;
-    if (!model->front){ free(model); nd__archive_clear(&ar); free(d.pred); free(d.stk); return NULL; }
+    if (!model->front){ free(model); nd__archive_clear(&ar); free(d.pred); free(d.stk); free(d.cols); return NULL; }
 
     /* Polish, simplify, and take ownership of every archived structure. */
     for (i = 1; i <= ar.cap; i++){
@@ -1020,7 +1095,7 @@ nd_model *nd_fit(const double *X, const double *y, int n, int nvars,
         }
         model->count = kept;
     }
-    free(d.pred); free(d.stk);
+    free(d.pred); free(d.stk); free(d.cols);
 
     if (model->count == 0){ free(model->front); free(model); return NULL; }
 
