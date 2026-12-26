@@ -50,6 +50,10 @@ jobs:
       - name: Test the packed package in an empty project
         run: |
           set -eux
+          # Repeat the last lines of a failure where the run summary shows them.
+          exec 3>&1
+          exec > "$RUNNER_TEMP/log" 2>&1
+          trap 'rc=$?; cat "$RUNNER_TEMP/log" >&3; [ $rc = 0 ] || { printf "::error::"; tail -n 25 "$RUNNER_TEMP/log" | sed "s/%/%25/g" | awk "{printf \"%s%%0A\", \$0}"; echo; } >&3' EXIT
           cp LICENSE npm/
           (cd npm && npm pack --pack-destination "$RUNNER_TEMP")
           mkdir "$RUNNER_TEMP/try" && cp npm/test.mjs "$RUNNER_TEMP/try/"
