@@ -1073,11 +1073,31 @@ static void nerve__backward(network_t *net)
 }
 
 /* ── Weight update ────────────────────────────────────────────────────── */
+/* Flush vanishing optimiser state to exactly zero.
+ *
+ * A weight fed by an input that is always 0 (the border pixels of an image,
+ * say) or by a dead ReLU gets a zero gradient, so its Adam moments decay
+ * geometrically - straight into the denormal range, where most CPUs fall back
+ * to microcode and one multiply can cost a hundred cycles. The values are far
+ * too small to move a weight, but they dominated MNIST training time.
+ * Compiler flags such as -ffast-math hide this; doing it here keeps the code
+ * portable and the default build fast.
+ *
+ * The thresholds sit just above the denormal range (1.2e-38) and far below
+ * anything that matters next to Adam's epsilon of 1e-8. Runs may still differ
+ * in the last digits from an unflushed build once rounding differences compound.
+ * GRAD is higher because the gradient is squared. */
+#define NERVE__TINY      1e-36f
+#define NERVE__TINY_GRAD 1e-17f
+#define NERVE__ZERO_BELOW(x, t) (((x) < (t) && (x) > -(t)) ? 0.0f : (x))
+#define NERVE__FLUSH(x)  NERVE__ZERO_BELOW(x, NERVE__TINY)
+
 static void nerve__adjust(network_t *net)
 {
-    int l, nu, nl, idx, adam = (net->optimizer == NERVENET_OPTIMIZER_ADAM);
+    int l, nu, nl, adam = (net->optimizer == NERVENET_OPTIMIZER_ADAM);
     float lr = net->learning_rate, grad, delta;
     float b1 = 0, b2 = 0, eps = 0, bc1 = 0, bc2 = 0, mh, vh;
+    float *am = NULL, *av = NULL;
 
     if (adam)
     {
@@ -1096,6 +1116,14 @@ static void nerve__adjust(network_t *net)
             if (net->dropout_rate > 0.0f && err == 0.0f &&
                 net->layer[l].neuron[nu].output == 0.0f) continue;
 
+            if (adam)
+            {
+                /* one neuron's moments are contiguous: resolve them once */
+                int base = nerve__adam_offset(net, l, nu, 0);
+                am = net->adam_m + base;
+                av = net->adam_v + base;
+            }
+
             for (nl = 0; nl <= net->layer[l - 1].no_of_neurons; nl++)
             {
                 grad = err * net->layer[l - 1].neuron[nl].output;
@@ -1105,17 +1133,20 @@ static void nerve__adjust(network_t *net)
 
                 if (adam)
                 {
-                    idx = nerve__adam_offset(net, l, nu, nl);
-                    net->adam_m[idx] = b1 * net->adam_m[idx] + (1.0f - b1) * grad;
-                    net->adam_v[idx] = b2 * net->adam_v[idx] + (1.0f - b2) * grad * grad;
-                    mh = net->adam_m[idx] / bc1;
-                    vh = net->adam_v[idx] / bc2;
+                    mh = b1 * am[nl] + (1.0f - b1) * grad;
+                    grad = NERVE__ZERO_BELOW(grad, NERVE__TINY_GRAD);
+                    vh = b2 * av[nl] + (1.0f - b2) * grad * grad;
+                    am[nl] = mh = NERVE__FLUSH(mh);
+                    av[nl] = vh = NERVE__FLUSH(vh);
+                    mh /= bc1;
+                    vh /= bc2;
                     delta = lr * mh / ((float)sqrt((double)vh) + eps);
                 }
                 else
                 {
                     delta = lr * grad +
                             net->momentum * net->layer[l].neuron[nu].delta[nl];
+                    delta = NERVE__FLUSH(delta);
                 }
                 net->layer[l].neuron[nu].weight[nl] += delta;
                 net->layer[l].neuron[nu].delta[nl]   = delta;
