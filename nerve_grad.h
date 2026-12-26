@@ -16,7 +16,7 @@
  */
 
 /*
- * nerve_grad.h — SPIKE: minimal reverse-mode autodiff for Nerve
+ * nerve_grad.h - reverse-mode automatic differentiation on a tape (prototype)
  * ---------------------------------------------------------------------------
  * This is a de-risking prototype for ROADMAP Phase 2, NOT yet part of the
  * shipped library. It answers one question: can a readable, single-header

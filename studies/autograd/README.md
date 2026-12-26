@@ -1,4 +1,4 @@
-# Nerve — autograd spike
+# Automatic differentiation
 
 A minimal, single-header, **reverse-mode automatic differentiation** engine over
 2D tensors — ~200 lines, no dependencies. This is the spine that lets new layer
@@ -14,7 +14,7 @@ falls out. No gradient is ever written by hand.
 
 | File | What it is |
 |------|------------|
-| `nerve_grad.h` | The autodiff engine (tensors, tape, ops, SGD). |
+| [`nerve_grad.h`](../../nerve_grad.h) | The autodiff engine (tensors, tape, ops, SGD). |
 | `demo_mlp.c`   | Trains a 2-16-3 MLP to 12/12 with zero hand-written gradients. |
 | `gradcheck.c`  | Verifies correctness: analytic gradients vs central finite differences agree to the float floor (~1e-4). |
 
@@ -27,7 +27,8 @@ gcc -O2 -std=c89 -Wall gradcheck.c -o gradcheck -lm && ./gradcheck
 
 ## Status & next
 
-This is a **spike** (prototype), not yet folded into the shipped core. Current
+A prototype: it is separate from `nerve.h`, which has its own hand-written
+backpropagation. Current
 ops cover MLP training. Next rungs toward generative on-device personalization
 (LoRA): backward passes for attention, RMSNorm and RoPE so adapter matrices can
 be trained through a frozen Transformer.

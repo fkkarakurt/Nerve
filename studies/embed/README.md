@@ -17,7 +17,7 @@ calendar`, and leaves unrelated text with low scores everywhere.
 
 | File | What it is |
 |------|------------|
-| `nerve_embed.h`     | The encoder: WordPiece tokenizer, token/position/type embeddings, LayerNorm, bidirectional multi-head attention, GELU FFN, mean-pooling + L2-norm. Single header. |
+| [`nerve_embed.h`](../../nerve_embed.h) | The encoder: WordPiece tokenizer, token/position/type embeddings, LayerNorm, bidirectional multi-head attention, GELU FFN, mean-pooling + L2-norm. Single header. |
 | `convert_minilm.py` | Build-time tool: import `all-MiniLM-L6-v2` (HF safetensors) into Nerve's `.nre` format (pure numpy). |
 | `embed_test.c`      | Quality probe: classify tricky inputs by nearest category centroid. |
 

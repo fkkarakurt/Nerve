@@ -33,7 +33,7 @@
  * Build:  gcc -O2 gradcheck.c -o gradcheck -lm
  */
 #define NERVE_GRAD_IMPLEMENTATION
-#include "nerve_grad.h"
+#include "../../nerve_grad.h"
 
 #include <stdio.h>
 #include <stdlib.h>

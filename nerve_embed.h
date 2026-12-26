@@ -31,7 +31,6 @@
  *
  *   #define NERVE_EMBED_IMPLEMENTATION
  *   #include "nerve_embed.h"
- * SPDX-License-Identifier: MIT
  */
 #ifndef NERVE_EMBED_H
 #define NERVE_EMBED_H

@@ -165,3 +165,10 @@ structure.png
 
 # -- Legacy archive ----------------------------------------------------------
 legacy_archive.zip
+
+# -- test and benchmark binaries ------------------------------------------------
+tests/test_nerve
+tests/test_discover
+tests/test_infer
+tests/nerve_c89
+bench/infer/infer_bench

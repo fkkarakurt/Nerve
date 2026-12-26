@@ -32,9 +32,9 @@
  *   NERVE_MODEL=tinyllama_q8.nrv ./learn      (model.nrv default; nerve.tok)
  */
 #define NERVE_INFER_IMPLEMENTATION
-#include "nerve_infer.h"
+#include "../../nerve_infer.h"
 #define NERVE_GRAD_IMPLEMENTATION
-#include "../autograd/nerve_grad.h"
+#include "../../nerve_grad.h"
 
 #include <stdio.h>
 #include <stdlib.h>

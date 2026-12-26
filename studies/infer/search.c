@@ -29,7 +29,7 @@
  *   echo "how do plants make food?" | NERVE_MODEL=tinyllama_q8.nrv ./search -i
  */
 #define NERVE_INFER_IMPLEMENTATION
-#include "nerve_infer.h"
+#include "../../nerve_infer.h"
 
 #include <stdio.h>
 #include <stdlib.h>

@@ -26,7 +26,7 @@
  * Build:  gcc -O2 demo_mlp.c -o demo_mlp -lm
  */
 #define NERVE_GRAD_IMPLEMENTATION
-#include "nerve_grad.h"
+#include "../../nerve_grad.h"
 
 #include <stdio.h>
 #include <stdlib.h>

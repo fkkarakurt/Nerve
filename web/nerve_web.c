@@ -18,15 +18,15 @@
 /*
  * nerve_web.c — WebAssembly entry points for the browser demo.
  *
- * Reuses the unchanged engine (studies/infer/nerve_infer.h). The model and
+ * Reuses the unchanged engine (nerve_infer.h). The model and
  * tokenizer are preloaded into Emscripten's in-memory filesystem at build time,
  * so the existing fopen-based loaders work as-is — the same C that runs in the
  * terminal now runs in a browser tab, with no server and no GPU.
  */
 #define NERVE_INFER_IMPLEMENTATION
-#include "../studies/infer/nerve_infer.h"
+#include "../nerve_infer.h"
 #define NERVE_EMBED_IMPLEMENTATION
-#include "../studies/embed/nerve_embed.h"
+#include "../nerve_embed.h"
 #include <emscripten.h>
 
 static nerve_transformer g_model;       /* decoder: text generation         */

@@ -18,7 +18,7 @@
 /* Quick quality probe for the MiniLM encoder: classify tricky inputs by nearest
  * category centroid (cosine). This is the "is it actually smart?" test. */
 #define NERVE_EMBED_IMPLEMENTATION
-#include "nerve_embed.h"
+#include "../../nerve_embed.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
