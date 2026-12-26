@@ -1,6 +1,6 @@
 # Nerve — in the browser (WebAssembly)
 
-The same zero-dependency C engine (`studies/infer/nerve_infer.h`), compiled to
+The same zero-dependency C engine (`nerve_infer.h`), compiled to
 WebAssembly, running a real language model **entirely in your browser** — no
 server, no GPU, no data leaving the page. Click, type, watch it write.
 

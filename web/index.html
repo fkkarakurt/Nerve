@@ -3,84 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nerve — your own AI, in your browser</title>
+<title>Nerve: language demo</title>
 <style>
-  :root{--bg:#070b14;--fg:#e8eef7;--mut:#7d8aa5;--line:#1d2740;--acc:#36f1cd;--acc2:#7aa2ff;--violet:#b388ff;--err:#ff7b88;--card:rgba(20,28,48,.7);}
-  *{box-sizing:border-box;} html,body{margin:0;height:100%;}
-  body{background:radial-gradient(1100px 560px at 85% -10%,rgba(122,162,255,.16),transparent 60%),radial-gradient(820px 460px at -10% 0%,rgba(54,241,205,.12),transparent 55%),radial-gradient(680px 680px at 50% 130%,rgba(179,136,255,.12),transparent 60%),var(--bg);color:var(--fg);font:15px/1.6 ui-sans-serif,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;}
-  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;}
-  /* nav */
-  header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:18px;padding:12px 22px;background:rgba(7,11,20,.78);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);flex-wrap:wrap;}
-  .brand{font-weight:800;font-size:20px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;}
-  .brand .spark{color:var(--acc);text-shadow:0 0 12px var(--acc);}
-  .brand b{background:linear-gradient(92deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent;}
-  nav{display:flex;gap:4px;flex-wrap:wrap;}
-  nav a{padding:7px 14px;border-radius:9px;color:var(--mut);cursor:pointer;font-weight:600;font-size:14px;border:1px solid transparent;transition:.15s;user-select:none;}
-  nav a:hover{color:var(--fg);}
-  nav a.active{color:#04130f;background:linear-gradient(92deg,var(--acc),var(--acc2));}
-  .navstat{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--mut);font-size:12px;}
-  .dotlive{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc);animation:pulse 1.6s infinite;}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-  /* layout */
-  main{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 16px;}
-  .panel{width:100%;max-width:860px;display:none;animation:fade .25s ease;}
-  .panel.show{display:block;}
-  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-  .eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--acc2);margin:0 0 4px;}
-  .lead{font-size:24px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em;} .lead i{color:var(--acc);font-style:normal;}
-  .hint{color:var(--mut);font-size:14px;margin:0 0 14px;}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.35);}
-  textarea,input[type=text]{width:100%;background:#0a1120;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:15px;} textarea{resize:vertical;}
-  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;}
-  .chip{font-size:13px;color:#bcd;background:#0c1426;border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer;transition:.15s;} .chip:hover{border-color:var(--acc2);color:#fff;}
-  .row{display:flex;gap:14px;align-items:center;margin:12px 0;flex-wrap:wrap;}
-  label{color:var(--mut);font-size:13px;}
-  button{background:linear-gradient(92deg,var(--acc),var(--acc2));color:#04130f;border:0;border-radius:10px;padding:10px 18px;font-size:15px;font-weight:700;cursor:pointer;transition:.15s;}
-  button:hover:not(:disabled){filter:brightness(1.08);box-shadow:0 0 22px rgba(54,241,205,.3);}
-  button:disabled{background:#1a2238;color:var(--mut);cursor:default;}
-  .out{white-space:pre-wrap;margin-top:12px;background:#0a1120;border:1px solid var(--line);border-radius:10px;padding:13px;min-height:120px;font-size:15px;}
-  .meta{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:8px;} .meta .rate{color:var(--acc);}
-  .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
-  .cat{background:#0a1120;border:1px solid var(--line);border-radius:12px;padding:10px;transition:.2s;}
-  .cat.win{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 0 22px rgba(54,241,205,.22);}
-  .cat input{font-weight:700;margin-bottom:6px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:4px 2px;color:#fff;}
-  .cat textarea{min-height:96px;font-size:13px;}
-  .bars{margin-top:10px;} .bar{display:flex;align-items:center;gap:10px;margin:5px 0;font-size:13px;}
-  .bar .nm{width:90px;color:var(--mut);text-align:right;} .bar .track{flex:1;height:9px;background:#0c1426;border-radius:6px;overflow:hidden;}
-  .bar .fill{height:100%;background:linear-gradient(92deg,var(--acc),var(--acc2));border-radius:6px;transition:width .25s;} .bar .pct{width:42px;color:#bcd;}
-  .verdict{font-size:19px;margin-top:12px;font-weight:700;} .verdict.ok b{color:var(--acc);} .verdict.unsure{color:var(--violet);}
-  .hit{display:flex;gap:10px;margin:6px 0;} .hit .s{width:46px;color:var(--acc);}
-  .status{font-size:13px;color:var(--mut);margin-top:10px;} .status.err{color:var(--err);}
-  footer{text-align:center;color:var(--mut);font-size:12.5px;padding:16px;border-top:1px solid var(--line);}
-  footer b{color:var(--acc);}
-  @media(max-width:680px){.cats{grid-template-columns:1fr;}}
+:root{color-scheme:light dark;--bg:#fff;--fg:#15181d;--mut:#5a626e;--line:#d9dde3;--soft:#f4f5f7;--acc:#bd3d0a;--bar:#bd3d0a;--err:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e6e8eb;--mut:#a0a7b1;--line:#30353c;--soft:#1b1e23;--acc:#ff8c55;--bar:#ff8c55;--err:#ff9a90}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif}
+.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace}
+a{color:inherit;text-decoration-color:var(--acc);text-underline-offset:3px}a:hover{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header,main,footer{max-width:1000px;margin:0 auto;padding-left:24px;padding-right:24px}
+header{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;padding-top:20px;padding-bottom:20px;font-size:16px}
+.brand{font-weight:700;font-size:21px;margin-right:auto}.brand a{text-decoration:none}
+.navstat{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline}.navstat a{text-decoration:none}
+#boot{color:var(--mut);font-size:15px}
+.lead{font-size:clamp(27px,4vw,38px);line-height:1.15;letter-spacing:-.018em;font-weight:600;margin:20px 0 10px;text-wrap:balance}
+.hint{color:var(--mut);margin:0 0 22px;max-width:41em}
+h2{font-size:20px;margin:0 0 10px;font-weight:600}
+textarea,input[type=text],input[type=number]{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--mut);border-radius:4px;padding:10px;font:inherit;font-size:16px}
+textarea{resize:vertical}
+button{font:inherit;font-size:16px;color:var(--bg);background:var(--fg);border:1px solid var(--fg);border-radius:4px;padding:9px 17px;cursor:pointer}
+button:hover:not(:disabled){background:var(--acc);border-color:var(--acc)}button:disabled{opacity:.5;cursor:default}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+button.chip{font-size:14.5px;color:var(--fg);background:transparent;border-color:var(--line);padding:4px 11px}
+button.chip:hover{background:transparent;border-color:var(--acc);color:var(--acc)}
+button.chip.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.row{display:flex;gap:16px;align-items:center;margin:14px 0;flex-wrap:wrap}
+label{color:var(--mut);font-size:15px}
+.status,.meta{font-size:15px;color:var(--mut)}.status{margin:10px 0 0}.status.err{color:var(--err)}
+.meta{display:flex;justify-content:space-between;gap:6px 18px;flex-wrap:wrap;margin-top:8px;font-variant-numeric:tabular-nums}
+.track{height:8px;background:var(--soft);overflow:hidden}.fill{display:block;height:100%;width:0;background:var(--bar)}
+footer{margin-top:56px;padding-top:18px;padding-bottom:36px;color:var(--mut);font-size:15px}
+#nav{order:3;display:flex;gap:4px 22px;flex-wrap:wrap;width:100%;border-bottom:1px solid var(--line);margin-top:8px}
+#nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--mut);padding:8px 0}
+#nav button:hover{color:var(--fg)}#nav button.active{color:var(--fg);border-bottom-color:var(--acc)}
+.panel{display:none;max-width:820px}.panel.show{display:block}
+.out{white-space:pre-wrap;background:var(--soft);padding:16px;min-height:130px;font-size:16px;border-radius:4px}
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.cat{border-top:3px solid var(--line);padding-top:8px}.cat.win{border-top-color:var(--acc)}
+.cat input[type=text]{font-weight:600;margin-bottom:8px}.cat textarea{min-height:130px;font-size:15px}
+.bars{margin-top:14px}.bar{display:flex;align-items:center;gap:12px;margin:6px 0;font-size:15px}
+.bar .nm{width:80px;color:var(--mut);text-align:right}.bar .track{flex:1}.bar .pct{width:46px}
+.verdict{font-size:22px;margin-top:14px}.verdict.ok b{color:var(--acc)}
+.hit{display:flex;gap:14px;margin:8px 0}.hit .s{width:46px;color:var(--mut)}
+#pad{background:#000;touch-action:none;cursor:crosshair;max-width:100%}
+.draw{display:flex;gap:30px;flex-wrap:wrap;align-items:flex-start}.draw>div:last-child{flex:1;min-width:220px}
+#dguess{font-size:64px;font-weight:600;line-height:1}
+@media(max-width:680px){.cats{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="spark">⚡</span> <b>Nerve</b></div>
+  <div class="brand"><a href="site/index.html">Nerve</a></div>
   <nav id="nav">
-    <a data-tab="gen" class="active">Generate</a>
-    <a data-tab="teach">Teach</a>
-    <a data-tab="search">Search</a>
-    <a data-tab="compare">Compare</a>
-    <a data-tab="vision">Vision</a>
+    <button type="button" data-tab="gen" class="active">Generate</button>
+    <button type="button" data-tab="teach">Teach</button>
+    <button type="button" data-tab="search">Search</button>
+    <button type="button" data-tab="compare">Compare</button>
+    <button type="button" data-tab="vision">Vision</button>
   </nav>
   <div class="navstat">
-    <a href="../site/index.html" style="color:var(--acc2);font-weight:600;text-decoration:none">← Docs</a>
-    <a href="discover/index.html" style="color:var(--acc2);font-weight:600;text-decoration:none">Discover</a>
-    <a href="https://github.com/fkkarakurt/nerve" target="_blank" style="color:var(--mut);font-weight:600;text-decoration:none">GitHub</a>
-    <span class="dotlive"></span><span id="boot">loading…</span>
+    <a href="discover/index.html">Equation discovery</a>
+    <a href="https://github.com/fkkarakurt/nerve">GitHub</a>
+    <span id="boot" role="status">Loading…</span>
   </div>
 </header>
 
 <main>
   <!-- GENERATE -->
   <section class="panel show" id="p-gen">
-    <p class="eyebrow">01 · generation</p>
-    <p class="lead">Nerve <i>writes</i>, live in your browser</p>
-    <p class="hint">A tiny model trained on children's stories — give it a story opening and watch it stream, token by token. No server.</p>
-    <div class="card">
+    <h1 class="lead">A small language model, running in this tab</h1>
+    <p class="hint">It has 15 million parameters and was trained on children's stories, so give it the opening of one. Nothing you type is sent anywhere.</p>
+    <div>
       <textarea id="prompt" rows="2">Once upon a time</textarea>
       <div class="chips" id="chips"></div>
       <div class="row"><label>length <span id="lenv" class="mono">120</span></label><input id="len" type="range" min="20" max="256" value="120" style="flex:1"><button id="gen" disabled>Loading…</button></div>
@@ -91,23 +85,21 @@
 
   <!-- TEACH -->
   <section class="panel" id="p-teach">
-    <p class="eyebrow">02 · on-device learning</p>
-    <p class="lead">Nerve <i>learns</i> from you, in milliseconds</p>
-    <p class="hint">Your own examples per category → press Teach → type anything. Real sentence understanding, private, on your device.</p>
-    <div class="card">
+    <h1 class="lead">Teach it your own categories</h1>
+    <p class="hint">Edit the examples, press Teach, then type a new sentence. A sentence encoder supplies the features; only a small classifier is trained, here on your machine.</p>
+    <div>
       <div class="cats" id="cats"></div>
-      <div class="row"><button id="teach" disabled>⚡ Teach Nerve</button><span class="status" id="tstatus"></span></div>
-      <div class="row"><input id="try" type="text" placeholder="Type a sentence — e.g. 'i want a cola'…" disabled></div>
+      <div class="row"><button id="teach" disabled>Teach</button><span class="status" id="tstatus"></span></div>
+      <div class="row"><input id="try" type="text" placeholder="Type a sentence, such as: i want a cola" disabled></div>
       <div id="pred"></div>
     </div>
   </section>
 
   <!-- SEARCH -->
   <section class="panel" id="p-search">
-    <p class="eyebrow">03 · semantic memory</p>
-    <p class="lead">Nerve <i>understands</i> — search by meaning</p>
-    <p class="hint">Your notes (editable). Ask in your own words — it finds the right one even with no shared words.</p>
-    <div class="card">
+    <h1 class="lead">Search notes by meaning</h1>
+    <p class="hint">Edit the notes, then ask in your own words. A match does not need to share any words with the question.</p>
+    <div>
       <textarea id="notes" rows="7"></textarea>
       <div class="chips" id="qchips"></div>
       <div class="row"><input id="query" type="text" placeholder="Ask something…" disabled></div>
@@ -117,9 +109,8 @@
 
   <!-- COMPARE -->
   <section class="panel" id="p-compare">
-    <p class="eyebrow">04 · meaning similarity</p>
-    <p class="lead">How <i>close</i> are two sentences?</p>
-    <div class="card">
+    <h1 class="lead">How close are two sentences?</h1>
+    <div>
       <input id="sa" type="text" value="a puppy is running on the grass" disabled>
       <input id="sb" type="text" value="a young dog plays in the park" style="margin-top:10px" disabled>
       <div class="bars" id="simbar"></div>
@@ -128,22 +119,21 @@
 
   <!-- VISION -->
   <section class="panel" id="p-vision">
-    <p class="eyebrow">05 · vision</p>
-    <p class="lead">Draw a digit — Nerve <i>recognises</i> it</p>
-    <p class="hint">A 784-128-10 net Nerve trained on MNIST (~97%). Draw 0–9; it reads your strokes locally.</p>
-    <div class="card">
-      <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;">
+    <h1 class="lead">Draw a digit</h1>
+    <p class="hint">A 784-128-10 network trained with nerve.h, about 97% accurate on the MNIST test set. Your own handwriting may be harder for it.</p>
+    <div>
+      <div class="draw">
         <div>
-          <canvas id="pad" width="252" height="252" style="background:#000;border:1px solid var(--line);border-radius:12px;touch-action:none;cursor:crosshair;"></canvas>
+          <canvas id="pad" width="252" height="252" aria-label="Drawing area for a digit"></canvas>
           <div class="row"><button id="clr">Clear</button><span class="status" id="dstatus">draw a digit…</span></div>
         </div>
-        <div style="flex:1;min-width:200px;"><div style="font-size:64px;font-weight:800;line-height:1" id="dguess">–</div><div class="bars" id="dbars"></div></div>
+        <div><div id="dguess">–</div><div class="bars" id="dbars"></div></div>
       </div>
     </div>
   </section>
 </main>
 
-<footer><b>Nerve</b> · single-header, zero-dependency neural nets in pure C, compiled to WebAssembly · everything here runs in your browser, nothing leaves this page</footer>
+<footer>Written in C, compiled to WebAssembly. Everything on this page runs on your machine.</footer>
 
 <script src="nerve.js"></script>
 <script>
@@ -151,9 +141,9 @@
   var M=null,DIM=0,head=null,NV=null;
 
   /* tabs */
-  Array.prototype.forEach.call(document.querySelectorAll("#nav a"),function(a){
+  Array.prototype.forEach.call(document.querySelectorAll("#nav button"),function(a){
     a.onclick=function(){
-      Array.prototype.forEach.call(document.querySelectorAll("#nav a"),function(x){x.classList.remove("active");});
+      Array.prototype.forEach.call(document.querySelectorAll("#nav button"),function(x){x.classList.remove("active");});
       Array.prototype.forEach.call(document.querySelectorAll(".panel"),function(p){p.classList.remove("show");});
       a.classList.add("active"); $("p-"+a.dataset.tab).classList.add("show");
     };
@@ -165,8 +155,8 @@
     {name:"fitness",ex:"I went for a long run\nPlan a gym session\nDo some push ups\nMy legs are sore after the workout"}];
   var NOTES=["The capital of France is Paris.","Photosynthesis lets plants make food from sunlight.","Python is widely used for data science and machine learning.","Regular exercise strengthens the heart.","The Great Wall of China is thousands of kilometres long.","Honey can keep for years if sealed properly.","Mount Everest is the tallest mountain on Earth.","Caffeine in coffee is a natural stimulant."];
   var QCHIPS=["where is the eiffel tower","how do plants get energy","best language for AI","how do I stay fit","what is the highest peak","what keeps me awake at night"];
-  $("chips").innerHTML=CHIPS.map(function(c){return '<span class="chip">'+c+'</span>';}).join("");
-  $("qchips").innerHTML=QCHIPS.map(function(c){return '<span class="chip">'+c+'</span>';}).join("");
+  $("chips").innerHTML=CHIPS.map(function(c){return '<button type="button" class="chip">'+c+'</button>';}).join("");
+  $("qchips").innerHTML=QCHIPS.map(function(c){return '<button type="button" class="chip">'+c+'</button>';}).join("");
   $("cats").innerHTML=CATS.map(function(c,i){return '<div class="cat" id="cat'+i+'"><input type="text" value="'+c.name+'" id="cn'+i+'"><textarea id="ce'+i+'">'+c.ex+'</textarea></div>';}).join("");
   $("notes").value=NOTES.join("\n");
   Array.prototype.forEach.call(document.querySelectorAll("#chips .chip"),function(el){el.onclick=function(){$("prompt").value=el.textContent;};});
@@ -188,12 +178,12 @@
     var mx=-1e9;for(c=0;c<head.NC;c++)if(lo[c]>mx)mx=lo[c];var sum=0,pr=[];for(c=0;c<head.NC;c++){pr[c]=Math.exp(lo[c]-mx);sum+=pr[c];}for(c=0;c<head.NC;c++)pr[c]/=sum;
     var bi=0;for(c=1;c<head.NC;c++)if(pr[c]>pr[bi])bi=c;var srt=pr.slice().sort(function(a,b){return b-a;});return {best:bi,conf:pr[bi],margin:srt[0]-srt[1],pr:pr};}
   function doTeach(){$("teach").disabled=true;$("tstatus").textContent="learning…";$("tstatus").className="status";
-    setTimeout(function(){try{var r=teach();$("tstatus").innerHTML="✓ learned from <b style='color:#36f1cd'>"+r.n+"</b> examples in <b style='color:#36f1cd'>"+r.ms+" ms</b>";$("try").disabled=false;$("try").focus();}catch(e){$("tstatus").textContent="error: "+e;$("tstatus").className="status err";}$("teach").disabled=false;},30);}
+    setTimeout(function(){try{var r=teach();$("tstatus").innerHTML="Learned from "+r.n+" examples in "+r.ms+" ms";$("try").disabled=false;$("try").focus();}catch(e){$("tstatus").textContent="error: "+e;$("tstatus").className="status err";}$("teach").disabled=false;},30);}
   function doTry(){if(!head)return;var t=$("try").value.trim();if(!t){$("pred").innerHTML="";for(var i=0;i<head.NC;i++)$("cat"+i).className="cat";return;}
     var r=classify(t),unsure=(r.conf<0.5||r.margin<0.12),bars='<div class="bars">';
     for(var c=0;c<head.NC;c++)bars+='<div class="bar"><span class="nm">'+head.labels[c]+'</span><span class="track"><span class="fill" style="width:'+(r.pr[c]*100).toFixed(0)+'%"></span></span><span class="pct mono">'+(r.pr[c]*100).toFixed(0)+'%</span></div>';
     bars+='</div>';for(var i=0;i<head.NC;i++)$("cat"+i).className="cat"+(i===r.best&&!unsure?" win":"");
-    $("pred").innerHTML=(unsure?'<div class="verdict unsure">🤔 not sure — doesn\'t clearly match anything you taught</div>':'<div class="verdict ok">&rarr; <b>'+head.labels[r.best]+'</b> <span style="color:#7d8aa5;font-size:14px">('+(r.conf*100).toFixed(0)+'% sure)</span></div>')+bars;}
+    $("pred").innerHTML=(unsure?'<div class="verdict unsure">Not sure: this does not clearly match any category</div>':'<div class="verdict ok">&rarr; <b>'+head.labels[r.best]+'</b> <span class="status">('+(r.conf*100).toFixed(0)+'% confidence)</span></div>')+bars;}
 
   function doSearch(){if(!M)return;if(!NV){var lines=$("notes").value.split("\n").map(function(s){return s.trim();}).filter(Boolean);NV=lines.map(function(t){return {t:t,v:embed(t)};});}
     var q=$("query").value.trim();if(!q){$("hits").innerHTML="";return;}var qv=embed(q),sc=NV.map(function(n){return {t:n.t,s:dot(qv,n.v)};}).sort(function(a,b){return b.s-a.s;});
@@ -212,7 +202,7 @@
   fetch("mnist_mlp.bin").then(function(r){return r.ok?r.arrayBuffer():Promise.reject(0);}).then(function(buf){
     var dv=new DataView(buf),nin=dv.getInt32(0,true);mNHID=dv.getInt32(4,true);var nout=dv.getInt32(8,true);var f=new Float32Array(buf,12),o=0;
     mW1=f.subarray(o,o+mNHID*nin);o+=mNHID*nin;mb1=f.subarray(o,o+mNHID);o+=mNHID;mW2=f.subarray(o,o+nout*mNHID);o+=nout*mNHID;mb2=f.subarray(o,o+nout);
-    mReady=true;$("dstatus").textContent="ready — draw a digit";
+    mReady=true;$("dstatus").textContent="Ready";
   }).catch(function(){$("dstatus").textContent="digit model unavailable";});
   var pad=$("pad"),pctx=pad.getContext("2d"),drawing=false;
   function pos(e){var r=pad.getBoundingClientRect(),t=e.touches?e.touches[0]:e;return {x:(t.clientX-r.left)*252/r.width,y:(t.clientY-r.top)*252/r.height};}
@@ -231,14 +221,14 @@
     var best=0;for(k=1;k<10;k++)if(pr[k]>pr[best])best=k;$("dguess").textContent=best;var bars="";for(k=0;k<10;k++)bars+='<div class="bar"><span class="nm">'+k+'</span><span class="track"><span class="fill" style="width:'+(pr[k]*100).toFixed(0)+'%"></span></span><span class="pct mono">'+(pr[k]*100).toFixed(0)+'%</span></div>';$("dbars").innerHTML=bars;}
 
   if(typeof createNerve!=="function"){setBoot("nerve.js failed",1);}
-  else{setBoot("loading models (~38 MB)…");
+  else{setBoot("Loading models, about 38 MB…");
     createNerve({}).then(function(mod){M=mod;var rc=M.ccall("nerve_web_init","number",[],[]);if(rc!==0){setBoot("load failed ("+rc+")",1);return;}
       DIM=M.ccall("nerve_web_dim","number",[],[]);
       $("gen").disabled=false;$("gen").textContent="Generate";$("gen").onclick=streamGen;
       $("teach").disabled=false;$("teach").onclick=doTeach;$("try").oninput=doTry;
       $("query").disabled=false;$("query").oninput=doSearch;$("notes").onchange=function(){NV=null;};
       $("sa").disabled=false;$("sb").disabled=false;$("sa").oninput=doCompare;$("sb").oninput=doCompare;doCompare();
-      setBoot("ready · runs locally");
+      setBoot("Ready");
     }).catch(function(e){setBoot("init failed: "+e,1);});}
 </script>
 </body>

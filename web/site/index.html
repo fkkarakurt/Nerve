@@ -3,193 +3,277 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nerve — docs</title>
+<title>Nerve: machine learning in single C headers</title>
+<meta name="description" content="Five dependency-free C headers: network training, equation discovery, Transformer inference, sentence embeddings and automatic differentiation. Every number is reproducible from the repository.">
+<meta property="og:title" content="Nerve: machine learning in single C headers">
+<meta property="og:description" content="Watch it recover Kepler's third law from nine planets, in your browser. Then read the C that did it.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fkkarakurt.github.io/Nerve/">
 <style>
-  :root{--bg:#070b14;--fg:#e8eef7;--mut:#8593af;--line:#1d2740;--acc:#36f1cd;--acc2:#7aa2ff;--violet:#b388ff;--code:#0a1120;}
-  *{box-sizing:border-box;} html{scroll-behavior:smooth;scroll-padding-top:80px;} body{margin:0;background:radial-gradient(1100px 560px at 88% -8%,rgba(122,162,255,.14),transparent 60%),radial-gradient(700px 700px at 0% 0%,rgba(54,241,205,.10),transparent 55%),var(--bg);color:var(--fg);font:15.5px/1.7 ui-sans-serif,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;}
-  a{color:var(--acc2);text-decoration:none;} a:hover{text-decoration:underline;}
-  code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;}
-  /* top bar */
-  header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;padding:12px 22px;background:rgba(7,11,20,.8);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);}
-  .brand{font-weight:800;font-size:19px;display:flex;align-items:center;gap:8px;}
-  .brand .s{color:var(--acc);text-shadow:0 0 12px var(--acc);} .brand b{background:linear-gradient(92deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent;}
-  header nav{margin-left:auto;display:flex;gap:18px;font-weight:600;font-size:14px;}
-  header nav a{color:var(--mut);} header nav a:hover{color:var(--fg);text-decoration:none;}
-  /* layout */
-  .wrap{display:flex;max-width:1140px;margin:0 auto;}
-  aside{position:sticky;top:57px;align-self:flex-start;height:calc(100vh - 57px);overflow:auto;width:230px;padding:24px 14px;border-right:1px solid var(--line);flex:none;}
-  aside h4{color:var(--mut);font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin:18px 8px 6px;}
-  aside a{display:block;color:var(--mut);padding:5px 10px;border-radius:7px;font-size:14px;} aside a:hover{color:var(--fg);background:rgba(122,162,255,.08);text-decoration:none;}
-  main{flex:1;min-width:0;padding:30px 34px 80px;}
-  h1{font-size:38px;margin:.2em 0;letter-spacing:-.02em;} h1 .g{background:linear-gradient(92deg,var(--acc),var(--acc2) 60%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent;}
-  h2{font-size:24px;margin:42px 0 8px;padding-top:8px;border-top:1px solid var(--line);} h2:first-of-type{border:0;}
-  h3{font-size:17px;margin:24px 0 6px;color:#cfe;}
-  p.sub{color:var(--mut);font-size:18px;margin-top:0;}
-  pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font-size:13.5px;line-height:1.6;}
-  pre .c{color:#5f7290;} pre .k{color:var(--violet);} pre .s{color:var(--acc);} pre .f{color:var(--acc2);}
-  code.inl{background:var(--code);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13px;color:#cfe;}
-  .pill{display:inline-flex;gap:7px;align-items:center;color:var(--acc);border:1px solid rgba(54,241,205,.4);background:rgba(54,241,205,.07);border-radius:999px;padding:4px 12px;font-size:13px;}
-  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0;}
-  .feat{background:rgba(20,28,48,.6);border:1px solid var(--line);border-radius:12px;padding:14px;}
-  .feat b{color:var(--acc);} .feat span{color:var(--mut);font-size:13.5px;}
-  .cta{display:inline-block;background:linear-gradient(92deg,var(--acc),var(--acc2));color:#04130f;font-weight:700;padding:10px 18px;border-radius:10px;margin:6px 8px 6px 0;}
-  .cta:hover{filter:brightness(1.08);text-decoration:none;}
-  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px;} th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;} th{color:var(--acc2);}
-  .note{border-left:3px solid var(--acc2);background:rgba(122,162,255,.07);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0;color:#cdd8ee;font-size:14px;}
-  footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:22px 34px;text-align:center;}
-  @media(max-width:820px){aside{display:none;} .grid{grid-template-columns:1fr;}}
+:root{color-scheme:light dark;--bg:#fff;--ink:#15181d;--mut:#5a626e;--rule:#d9dde3;--soft:#f4f5f7;--sig:#bd3d0a;--bar:#aeb5bf}
+@media(prefers-color-scheme:dark){:root{--bg:#121417;--ink:#e6e8eb;--mut:#a0a7b1;--rule:#30353c;--soft:#1b1e23;--sig:#ff8c55;--bar:#59616c}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.62 Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif}
+.page{max-width:1080px;margin:0 auto;padding:0 28px}
+.text{max-width:43rem}
+a{color:inherit;text-decoration-color:var(--sig);text-decoration-thickness:1.5px;text-underline-offset:3px}
+a:hover{color:var(--sig)}
+:focus-visible{outline:2px solid var(--sig);outline-offset:3px}
+code,pre,.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace}
+code{font-size:.84em}
+nav{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:baseline;padding:22px 0;font-size:16px}
+nav b{font-size:21px;margin-right:auto}
+nav a{text-decoration:none}
+h1{font-size:clamp(34px,5.2vw,56px);line-height:1.08;letter-spacing:-.022em;font-weight:600;margin:44px 0 18px;max-width:17em;text-wrap:balance}
+h2{font-size:29px;line-height:1.2;letter-spacing:-.012em;font-weight:600;margin:0 0 14px}
+h3{font-size:19px;margin:30px 0 6px}
+section{padding:58px 0 0}
+p{margin:0 0 1em}
+.lede{font-size:21px;line-height:1.5;color:var(--mut);max-width:37em}
+.small{font-size:15.5px;color:var(--mut)}
+pre{background:var(--soft);padding:16px 18px;overflow-x:auto;font-size:14.5px;line-height:1.6;margin:0 0 1.2em;border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:16px}
+.scroll{overflow-x:auto;margin:0 0 1.2em}
+th{text-align:left;font-weight:600;border-bottom:1.5px solid var(--ink);padding:7px 18px 7px 0;vertical-align:bottom}
+td{border-bottom:1px solid var(--rule);padding:9px 18px 9px 0;vertical-align:top}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* the experiment */
+.exp{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:34px;margin:34px 0 0;padding:26px 0 24px;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+.exp svg{width:100%;height:auto;display:block}
+.exp svg text{font:13px ui-monospace,Consolas,Menlo,monospace;fill:var(--mut)}
+.exp .axis{stroke:var(--rule)}.exp .pt{fill:var(--ink)}.exp .fit{fill:none;stroke:var(--sig);stroke-width:2.5}
+.eq{font-size:clamp(17px,2vw,21px);line-height:1.45;min-height:4.4em;overflow-wrap:anywhere;margin:4px 0 12px;color:var(--sig)}
+dl.read{display:grid;grid-template-columns:auto 1fr;gap:3px 20px;margin:0 0 18px;font-size:16px}
+dl.read dt{color:var(--mut)}dl.read dd{margin:0;font-variant-numeric:tabular-nums}
+button{font:inherit;font-size:16.5px;color:var(--bg);background:var(--ink);border:0;border-radius:4px;padding:10px 18px;cursor:pointer}
+button:hover:not(:disabled){background:var(--sig)}button:disabled{opacity:.5;cursor:default}
+/* bars */
+.bars{margin:22px 0 10px;display:grid;grid-template-columns:minmax(9em,17em) 1fr;gap:12px 18px;align-items:center;font-size:16px}
+.bars div.b{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+.bars i{display:block;width:calc(var(--v)*.38%);height:20px;background:var(--bar);flex:none}
+.bars i.now{background:var(--sig)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+footer{margin-top:76px;border-top:1px solid var(--rule);padding:22px 0 46px;font-size:15.5px;color:var(--mut)}
+@media(max-width:780px){body{font-size:17px}.exp,.two{grid-template-columns:minmax(0,1fr);gap:20px}.page{padding:0 18px}h1{margin-top:22px}.bars{grid-template-columns:1fr;gap:3px;font-size:15px}.bars i{width:calc(var(--v)*.28%)}.stack tr:first-child{display:none}.stack tr,.stack td{display:block}.stack tr{padding:12px 0;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:1px 0}.stack td:first-child{font-weight:600}.stack .num{display:inline;font-weight:600}.stack .num+.num::before{content:"→ ";font-weight:400}.bars div.b{margin-bottom:10px}nav b{width:100%}}
 </style>
 </head>
 <body>
-<header>
-  <div class="brand"><span class="s">⚡</span> <b>Nerve</b></div>
-  <nav>
-    <a href="#start">Docs</a>
-    <a href="../web/index.html">Live demos</a>
-    <a href="../web/discover/index.html">Discover</a>
-    <a href="https://www.npmjs.com/package/@fkkarakurt/nerve" target="_blank">npm</a>
-    <a href="https://github.com/fkkarakurt/nerve" target="_blank">GitHub</a>
-  </nav>
-</header>
-
-<div class="wrap">
-<aside>
-  <h4>Start</h4>
-  <a href="#overview">Overview</a>
-  <a href="#install">Install</a>
-  <h4>Build with Nerve</h4>
-  <a href="#c-quickstart">C · first network</a>
-  <a href="#js">JavaScript / TypeScript</a>
-  <h4>Tutorials</h4>
-  <a href="#t-teach">Teach it your data</a>
-  <a href="#t-search">Semantic search</a>
-  <a href="#t-generate">Generate text</a>
-  <h4>Reference</h4>
-  <a href="#api-js">JS API</a>
-  <a href="#api-c">C API</a>
-  <a href="#demos">Live demos</a>
-</aside>
+<div class="page">
+<nav aria-label="Main">
+  <b>Nerve</b>
+  <a href="#headers">Headers</a><a href="#measurements">Measurements</a><a href="#start">Start</a>
+  <a href="demo/">Language demo</a><a href="https://github.com/fkkarakurt/nerve">GitHub</a>
+</nav>
 
 <main>
-  <span class="pill">⚡ zero dependencies · single header · runs everywhere</span>
-  <h1>Build with <span class="g">Nerve</span></h1>
-  <p class="sub">The modern AI stack in pure C you can read — and in JavaScript via WebAssembly. Train a network, run a Transformer, embed sentences, and learn on-device. No GPU, no Python at runtime, no cloud.</p>
-  <a class="cta" href="#install">Get started</a>
-  <a class="cta" href="../web/index.html" style="background:#141c30;color:#cfe;border:1px solid var(--line)">Try the live demos →</a>
+<h1>Machine learning you can read, in single C headers.</h1>
+<p class="lede">Nerve trains networks, runs Transformers and finds equations in data. There is nothing to install and nothing hidden: each part is one file of C. The experiment below is one of them, compiled for your browser.</p>
 
-  <h2 id="overview">Overview</h2>
-  <p>Nerve is a from-scratch implementation of the modern neural-network stack, written to be read. The C library is one header you drop into any project; the same engine compiles to a 65&nbsp;KB WebAssembly module for the browser and Node.</p>
-  <div class="grid">
-    <div class="feat"><b>Generate</b><br><span>A real Transformer (RMSNorm, RoPE, GQA, SwiGLU) — runs a 1.1B LLM on a laptop CPU.</span></div>
-    <div class="feat"><b>Learn from you</b><br><span>Personalises to your own examples on-device, in milliseconds — privately.</span></div>
-    <div class="feat"><b>Understand</b><br><span>A MiniLM sentence encoder for semantic search and classification.</span></div>
-    <div class="feat"><b>See</b><br><span>Recognises handwritten digits (MNIST, ~97%).</span></div>
-    <div class="feat"><b>Discover</b><br><span>Reads an <b>equation</b> out of your data &mdash; a formula you can check, not weights you cannot.</span></div>
+<div class="exp" id="experiment">
+  <div>
+    <svg viewBox="0 0 560 380" role="img" aria-label="Orbital period against distance from the Sun for nine bodies, on logarithmic axes, with the curve of the equation currently found">
+      <g id="grid"></g><path class="fit" id="fit"/><g id="pts"></g>
+    </svg>
   </div>
-
-  <p class="sub" style="margin-top:14px">Give <code>nerve_discover.h</code> the nine planets as they were actually measured and it returns Kepler&rsquo;s third law in half a second. <a href="../web/discover/index.html">Try it in your browser &rarr;</a> &mdash; a 70&nbsp;KB module with no model to download, so it starts instantly and your data never leaves the tab.</p>
-
-  <h2 id="install">Install</h2>
-  <h3>C — copy one header</h3>
-  <pre><span class="c">// main.c</span>
-<span class="k">#define</span> NERVE_IMPLEMENTATION
-<span class="k">#include</span> <span class="s">"nerve.h"</span></pre>
-  <pre>gcc -O2 main.c -o main -lm</pre>
-  <p>No build system, no packages — just <code class="inl">gcc</code> and <code class="inl">nerve.h</code>.</p>
-  <h3>JavaScript / TypeScript — npm</h3>
-  <pre>npm install @fkkarakurt/nerve</pre>
-
-  <h2 id="c-quickstart">C — your first network</h2>
-  <p>A network that learns XOR in a few lines:</p>
-  <pre><span class="k">#define</span> NERVE_IMPLEMENTATION
-<span class="k">#include</span> <span class="s">"nerve.h"</span>
-
-<span class="k">int</span> <span class="f">main</span>(<span class="k">void</span>) {
-    <span class="k">float</span> X[] = {0,0, 0,1, 1,0, 1,1};
-    <span class="k">float</span> y[] = {0, 1, 1, 0};
-
-    nerve_t *net = <span class="f">nerve_new</span>(<span class="s">"2->4->1"</span>);   <span class="c">// Adam + Tanh + Xavier</span>
-    <span class="f">nerve_fit</span>(net, X, y, 4, 5000);          <span class="c">// train</span>
-    <span class="k">for</span> (<span class="k">int</span> i = 0; i < 4; i++) {
-        <span class="k">float</span> out;
-        <span class="f">nerve_predict</span>(net, &X[i*2], &out);
-        <span class="f">printf</span>(<span class="s">"%.0f xor %.0f = %.2f\n"</span>, X[i*2], X[i*2+1], out);
-    }
-    <span class="f">nerve_free</span>(net);
-}</pre>
-
-  <h2 id="js">JavaScript / TypeScript</h2>
-  <p>One <code class="inl">await</code> loads both models (a text generator and a sentence encoder). Everything runs on the user's machine.</p>
-  <pre><span class="k">import</span> Nerve <span class="k">from</span> <span class="s">"@fkkarakurt/nerve"</span>;
-
-<span class="k">const</span> nerve = <span class="k">await</span> Nerve.<span class="f">load</span>();
-
-nerve.<span class="f">generate</span>(<span class="s">"Once upon a time"</span>, { onToken: t => process.stdout.write(t) });
-nerve.<span class="f">similarity</span>(<span class="s">"a puppy"</span>, <span class="s">"a young dog"</span>);   <span class="c">// ~0.5</span></pre>
-
-  <h2 id="t-teach">Tutorial — teach it your own data</h2>
-  <p>This is the part the cloud can't do: a model that learns <i>your</i> categories, on your device, in milliseconds.</p>
-  <pre><span class="k">const</span> nerve = <span class="k">await</span> Nerve.<span class="f">load</span>();
-
-<span class="c">// 1. give a few of your own examples</span>
-nerve.<span class="f">teach</span>([
-  { text: <span class="s">"schedule a meeting tomorrow"</span>, label: <span class="s">"calendar"</span> },
-  { text: <span class="s">"i want to eat a hamburger"</span>,  label: <span class="s">"food"</span> },
-  { text: <span class="s">"go for a run in the park"</span>,    label: <span class="s">"fitness"</span> },
-]);
-
-<span class="c">// 2. classify anything — it generalises</span>
-nerve.<span class="f">classify</span>(<span class="s">"i want a cola"</span>);
-<span class="c">// { label: "food", confidence: 0.69, scores: { calendar:.16, food:.69, fitness:.15 } }</span></pre>
-  <div class="note">Training happens in the browser in ~40&nbsp;ms; no server, no data leaving the page.</div>
-
-  <h2 id="t-search">Tutorial — semantic search over your notes</h2>
-  <pre>nerve.<span class="f">index</span>([
-  <span class="s">"The capital of France is Paris."</span>,
-  <span class="s">"Coffee contains caffeine, a stimulant."</span>,
-  <span class="s">"Mount Everest is the tallest mountain."</span>,
-]);
-
-nerve.<span class="f">search</span>(<span class="s">"what keeps me awake at night?"</span>);
-<span class="c">// [ { text: "Coffee contains caffeine…", score: 0.29 }, … ]  — matched by meaning</span></pre>
-
-  <h2 id="t-generate">Tutorial — generate text</h2>
-  <pre>nerve.<span class="f">generate</span>(<span class="s">"In a faraway forest"</span>, {
-  steps: 120,
-  temperature: 0.85,
-  onToken: t => out.textContent += t,   <span class="c">// stream into the page</span>
-});</pre>
-
-  <h2 id="api-js">JS API reference</h2>
-  <table>
-    <tr><th>Method</th><th>Returns</th><th>Description</th></tr>
-    <tr><td><code class="inl">Nerve.load()</code></td><td>Promise&lt;Nerve&gt;</td><td>Load the models.</td></tr>
-    <tr><td><code class="inl">embed(text)</code></td><td>Float32Array</td><td>L2-normalised meaning vector.</td></tr>
-    <tr><td><code class="inl">similarity(a,b)</code></td><td>number</td><td>Cosine similarity.</td></tr>
-    <tr><td><code class="inl">generate(prompt,opts)</code></td><td>string</td><td>Text generation (streams via <code class="inl">onToken</code>).</td></tr>
-    <tr><td><code class="inl">teach(examples)</code></td><td>Nerve</td><td>Train a classifier on <code class="inl">{text,label}</code>.</td></tr>
-    <tr><td><code class="inl">classify(text)</code></td><td>{label,confidence,scores}</td><td>Classify with the trained head.</td></tr>
-    <tr><td><code class="inl">index(notes)</code> / <code class="inl">search(q,k)</code></td><td>—/hits</td><td>Semantic search.</td></tr>
-  </table>
-
-  <h2 id="api-c">C API reference (core)</h2>
-  <table>
-    <tr><th>Function</th><th>Description</th></tr>
-    <tr><td><code class="inl">net_allocate(n, …)</code></td><td>Create a network with given layer sizes.</td></tr>
-    <tr><td><code class="inl">net_set_optimizer / activation</code></td><td>Adam/SGD; sigmoid/tanh/ReLU/softmax.</td></tr>
-    <tr><td><code class="inl">net_set_classification(net)</code></td><td>softmax output + cross-entropy.</td></tr>
-    <tr><td><code class="inl">net_train_epoch(...)</code></td><td>Shuffled training epoch.</td></tr>
-    <tr><td><code class="inl">net_compute / net_classify</code></td><td>Inference / argmax label.</td></tr>
-    <tr><td><code class="inl">net_save / net_load</code></td><td>Persist a model.</td></tr>
-  </table>
-  <p>Full reference and the scientific manual are in the <a href="https://github.com/fkkarakurt/nerve" target="_blank">repository</a>.</p>
-
-  <h2 id="demos">Live demos</h2>
-  <p>Everything below runs entirely in your browser — text generation, on-device learning, semantic search, similarity, and handwritten-digit recognition.</p>
-  <a class="cta" href="../web/index.html">Open the playground →</a>
-</main>
+  <div>
+    <h2>Nine planets, no theory</h2>
+    <p class="small">Input: each body&rsquo;s distance from the Sun and the length of its year. The search is not told that a law exists, or what form it takes.</p>
+    <p class="eq mono" id="eq" aria-live="off">T = 0.999498*a*sqrt(a) - 0.0274583</p>
+    <dl class="read">
+      <dt>Generation</dt><dd id="gen">recorded result</dd>
+      <dt>Accuracy, R&sup2;</dt><dd id="r2">0.9999995</dd>
+      <dt>Time</dt><dd id="time">&ndash;</dd>
+    </dl>
+    <button id="run" disabled>Loading the engine&hellip;</button>
+    <p class="small" id="msg" style="margin:14px 0 0">Kepler&rsquo;s third law says T&nbsp;=&nbsp;a&nbsp;&radic;a in these units. <a href="discover/">Try your own data</a>.</p>
+  </div>
 </div>
 
-<footer><b style="color:var(--acc)">Nerve</b> · zero-dependency neural networks in pure C · <a href="https://github.com/fkkarakurt/nerve">GitHub</a> · <a href="https://www.npmjs.com/package/@fkkarakurt/nerve">npm</a> · Apache-2.0</footer>
+<section id="headers">
+  <h2>Five headers</h2>
+  <p class="text">Take the one you need. None depends on another, and all of them need only a C compiler and the maths library.</p>
+  <div class="scroll"><table class="stack">
+    <tr><th>File</th><th>What it does</th><th>How it is checked</th></tr>
+    <tr><td><code>nerve.h</code></td><td>Trains multilayer networks: Adam, dropout, softmax, saving and loading. Strict ANSI C89.</td><td>Backpropagation against finite differences; the random stream against a reference generator</td></tr>
+    <tr><td><code>nerve_discover.h</code></td><td>Finds a formula that explains a table of numbers, at every level of complexity.</td><td>100 equations from the Feynman Lectures, scored on held-out data</td></tr>
+    <tr><td><code>nerve_infer.h</code></td><td>Runs Llama-style language models with 8-bit weights.</td><td>Batched and drafted decoding must equal one-token decoding exactly</td></tr>
+    <tr><td><code>nerve_embed.h</code></td><td>Turns sentences into vectors with a MiniLM encoder, for search and classification.</td><td>A probe on sample sentences; no formal benchmark yet</td></tr>
+    <tr><td><code>nerve_grad.h</code></td><td>Reverse-mode automatic differentiation on a tape. A teaching-sized prototype.</td><td>Gradients against finite differences</td></tr>
+  </table></div>
+</section>
+
+<section id="measurements">
+  <h2>Measurements</h2>
+  <div class="text">
+    <p>Every figure here comes from a program in the repository. Conditions, commands and results that did not work out are in the <a href="https://github.com/fkkarakurt/nerve/blob/main/docs/BENCHMARKS.md">benchmark notes</a>.</p>
+    <h3>The same language model, on one processor core</h3>
+  </div>
+  <div class="bars" role="img" aria-label="Tokens per second: previous engine 23.5, current engine 143, current engine with a small draft model 211">
+    <span>Previous engine</span><div class="b"><i style="--v:23.5"></i>23.5 tokens/s</div>
+    <span>Integer arithmetic</span><div class="b"><i class="now" style="--v:143"></i>143 tokens/s</div>
+    <span>With a small draft model</span><div class="b"><i class="now" style="--v:211"></i>211 tokens/s</div>
+  </div>
+  <p class="text small">A 110-million-parameter story model, 8-bit weights, Intel Core Ultra 7 255HX, GCC 16.2 with the documented flags. Mean next-token loss on real stories is 1.573, against 1.579 for the 32-bit weights.</p>
+  <div class="text">
+    <h3>How the draft works</h3>
+    <p>A small model guesses the next few words. The large model checks all the guesses in one pass and keeps only those it would have written itself, so the text is the same, token for token. In this run it needed 156 passes instead of 591. The method is <a href="https://arxiv.org/abs/2211.17192">speculative decoding</a>; the gain depends on how predictable the text is.</p>
+    <h3>Other results</h3>
+  </div>
+  <div class="scroll"><table class="stack">
+    <tr><th>Experiment</th><th class="num">Before</th><th class="num">Now</th><th>What changed</th></tr>
+    <tr><td>TinyLlama 1.1B chat model, one core, tokens per second</td><td class="num">2.5</td><td class="num">20.8</td><td>The same integer arithmetic, on a general chat model</td></tr>
+    <tr><td>MNIST, one training epoch, <code>-O2</code></td><td class="num">295 s</td><td class="num">35 s</td><td>Optimiser state too small to matter is set to zero before it slows the processor down</td></tr>
+    <tr><td>100 Feynman equations, processor time</td><td class="num">315 s</td><td class="num">161 s</td><td>Formulas are evaluated 64 rows at a time; all 100 answers are unchanged</td></tr>
+    <tr><td>Feynman equations with held-out R&sup2; &ge; 0.999</td><td class="num">83</td><td class="num">83</td><td>Measures accuracy, not whether the textbook form was recovered</td></tr>
+  </table></div>
+</section>
+
+<section id="start">
+  <h2>Start</h2>
+  <div class="two">
+    <div>
+      <h3 style="margin-top:0">C</h3>
+      <p>Copy a header into your project. In one source file, define its implementation macro first.</p>
+<pre>#define NERVE_IMPLEMENTATION
+#include "nerve.h"
+#include &lt;stdio.h&gt;
+
+int main(void) {
+    float X[] = {0,0, 0,1, 1,0, 1,1};
+    float y[] = {0, 1, 1, 0};
+    nerve_t *net = nerve_new("2-&gt;4-&gt;1");
+    int i;
+    nerve_fit(net, X, y, 4, 5000);
+    for (i = 0; i &lt; 4; i++) {
+        float out;
+        nerve_predict(net, X + 2*i, &amp;out);
+        printf("%.2f\n", out);
+    }
+    nerve_free(net);
+    return 0;
+}</pre>
+<pre>cc -O2 main.c -lm</pre>
+    </div>
+    <div>
+      <h3 style="margin-top:0">JavaScript</h3>
+      <p>The npm package carries the same C as WebAssembly, for browsers and Node.</p>
+<pre>npm install @fkkarakurt/nerve</pre>
+<pre>import { load, Ops }
+  from "@fkkarakurt/nerve/discover";
+
+const d = await load();
+const { knee } = d.fromTable(csv,
+  { ops: Ops.ALGEBRA });
+
+console.log(knee.equation);</pre>
+      <p class="small">Text generation, embeddings, classification and semantic search are in the main entry point. See the <a href="https://github.com/fkkarakurt/nerve/tree/main/npm">package guide</a>, or <a href="demo/">try them here</a> (about 38&nbsp;MB of models).</p>
+    </div>
+  </div>
+</section>
+
+<section id="limits">
+  <h2>What Nerve is not</h2>
+  <div class="text">
+    <p>It is not a replacement for PyTorch or llama.cpp. There is no GPU support, the trainer handles fully connected networks only, and the language engine reads Llama-style models with a SentencePiece vocabulary.</p>
+    <p>The algorithms are established and <a href="https://github.com/fkkarakurt/nerve/blob/main/docs/REFERENCES.md">cited</a>. What Nerve adds is an implementation small enough to audit, that goes where an interpreter cannot: an instrument, a desktop program, a browser tab.</p>
+  </div>
+</section>
+
+<section id="cite">
+  <h2>Cite</h2>
+<pre>@software{nerve,
+  author  = {Fatih K{\"u}{\c{c}}{\"u}kkarakurt},
+  title   = {Nerve: single-header machine learning in C},
+  year    = {2026},
+  doi     = {10.5281/zenodo.20432307},
+  url     = {https://github.com/fkkarakurt/nerve}
+}</pre>
+</section>
+</main>
+
+<footer>Fatih K&uuml;&ccedil;&uuml;kkarakurt. Apache-2.0. <a href="https://github.com/fkkarakurt/nerve">Source</a>, <a href="https://www.npmjs.com/package/@fkkarakurt/nerve">npm</a>, <a href="https://doi.org/10.5281/zenodo.20432307">DOI</a>.</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var DATA = [[0.387,0.2408],[0.723,0.6152],[1,1],[1.524,1.8808],[5.204,11.862],
+              [9.583,29.457],[19.191,84.016],[30.07,164.79],[39.482,247.94]];
+  var NAMES = ["Mercury","Venus","Earth","Mars","Jupiter","Saturn","Uranus","Neptune","Pluto"];
+  var $ = function (id) { return document.getElementById(id); };
+  var L = 62, R = 545, T = 14, B = 330;
+  var lx = [Math.log10(0.25), Math.log10(60)], ly = [Math.log10(0.1), Math.log10(500)];
+  function X(a) { return L + (Math.log10(a) - lx[0]) / (lx[1] - lx[0]) * (R - L); }
+  function Y(t) { return B - (Math.log10(t) - ly[0]) / (ly[1] - ly[0]) * (B - T); }
+
+  var g = "";
+  [1, 10].forEach(function (v) { g += '<line class="axis" x1="' + X(v) + '" x2="' + X(v) + '" y1="' + T + '" y2="' + B + '"/><text x="' + X(v) + '" y="350" text-anchor="middle">' + v + "</text>"; });
+  [0.1, 1, 10, 100].forEach(function (v) { g += '<line class="axis" x1="' + L + '" x2="' + R + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text x="' + (L - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + "</text>"; });
+  g += '<text x="' + R + '" y="372" text-anchor="end">distance a, Earth = 1</text><text x="' + (L + 8) + '" y="' + (T + 12) + '">year T, Earth = 1</text>';
+  $("grid").innerHTML = g;
+  $("pts").innerHTML = DATA.map(function (d, i) {
+    return '<circle class="pt" cx="' + X(d[0]) + '" cy="' + Y(d[1]) + '" r="5"/><text x="' + (X(d[0]) + 10) + '" y="' + (Y(d[1]) + 15) + '">' + NAMES[i] + "</text>";
+  }).join("");
+
+  /* The engine prints plain arithmetic in `a`; anything else is not drawn. */
+  function compile(eq) {
+    var s = eq.replace(/^\s*[yT]\s*=\s*/, "");
+    if (/[^\s0-9a-z.+\-*\/^()]/.test(s) || /[a-z]{2,}/.test(s.replace(/sqrt/g, "").replace(/\de[+-]?\d/g, "")) || /[b-df-z]/.test(s.replace(/sqrt/g, ""))) return null;
+    try { return new Function("a", "sqrt", "return " + s.replace(/\^/g, "**") + ";"); } catch (e) { return null; }
+  }
+  function draw(eq) {
+    var f = compile(eq), p = "", pen = false, i;
+    if (f) for (i = 0; i <= 160; i++) {
+      var a = Math.pow(10, lx[0] + (lx[1] - lx[0]) * i / 160), t = f(a, function (v) { return Math.sqrt(Math.abs(v)); });
+      if (t > 0.1 && t < 500) { p += (pen ? "L" : "M") + X(a).toFixed(1) + " " + Y(t).toFixed(1); pen = true; } else pen = false;
+    }
+    $("fit").setAttribute("d", p);
+  }
+  function show(eq) { $("eq").textContent = eq.replace(/^y =/, "T ="); draw(eq); }
+  draw($("eq").textContent);
+
+  /* ---- the live run: the discover page's worker, unchanged ---- */
+  var OPS = 1 | 2 | 4 | 8 | 32 | 64 | 128;         /* + - * / 1/x x^2 sqrt */
+  var csv = "a,T\n" + DATA.map(function (d) { return d.join(","); }).join("\n") + "\n";
+  var btn = $("run"), seed = 1, queue = [], timer = 0, final = null, worker;
+  function unavailable() { btn.textContent = "Live engine unavailable"; btn.disabled = true; $("msg").textContent = "Showing a recorded result. The live engine needs WebAssembly and a web server."; }
+
+  /* The search outruns the eye, so distinct improvements are shown one by one. */
+  function next() {
+    var s = queue.shift();
+    if (s) { show(s.eq); $("gen").textContent = s.gen; $("r2").textContent = s.r2; timer = setTimeout(next, 260); return; }
+    timer = 0;
+    if (final) { show(final.eq); $("r2").textContent = final.r2; $("gen").textContent = final.gen; $("time").textContent = final.time; btn.disabled = false; btn.textContent = "Run again, new seed"; final = null; }
+  }
+  try { worker = new Worker("discover/worker.js"); } catch (e) { unavailable(); return; }
+  worker.onerror = unavailable;
+  worker.onmessage = function (e) {
+    var m = e.data;
+    if (m.type === "ready") { btn.disabled = false; btn.textContent = "Run the search"; }
+    else if (m.type === "progress") onProgress(m);
+    else if (m.type === "done") onDone(m);
+    else if (m.type === "error") { $("msg").textContent = m.message; btn.disabled = false; }
+  };
+  var lastEq = "";
+  function r2text(v) { return v > 0.99999 ? v.toFixed(8) : v.toFixed(6); }
+  function onProgress(m) {
+    if (!m.expr || m.expr === lastEq) return;
+    lastEq = m.expr;
+    queue.push({ eq: m.expr, gen: m.gen + " of " + m.total, r2: r2text(Math.max(0, 1 - m.nrmse * m.nrmse)) });
+    if (!timer) next();
+  }
+  function onDone(m) {
+    final = { eq: m.expr, r2: r2text(m.r2), gen: "finished", time: m.seconds.toFixed(2) + " s in this tab" };
+    if (!timer) next();
+  }
+  btn.onclick = function () {
+    btn.disabled = true; btn.textContent = "Searching…"; lastEq = ""; queue = []; final = null;
+    $("time").textContent = "…"; $("fit").setAttribute("d", "");
+    worker.postMessage({ cmd: "run", csv: csv, ops: OPS, generations: 120, maxNodes: 14, population: 200, seed: seed++ });
+  };
+}());
+</script>
 </body>
 </html>

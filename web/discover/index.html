@@ -3,83 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nerve Discover — paste data, get the equation</title>
+<title>Nerve: equation discovery</title>
 <style>
-  :root{--bg:#070b14;--fg:#e8eef7;--mut:#7d8aa5;--line:#1d2740;--acc:#36f1cd;--acc2:#7aa2ff;--violet:#b388ff;--err:#ff7b88;--card:rgba(20,28,48,.7);}
-  *{box-sizing:border-box;} html,body{margin:0;height:100%;}
-  body{background:radial-gradient(1100px 560px at 85% -10%,rgba(122,162,255,.16),transparent 60%),radial-gradient(820px 460px at -10% 0%,rgba(54,241,205,.12),transparent 55%),radial-gradient(680px 680px at 50% 130%,rgba(179,136,255,.12),transparent 60%),var(--bg);color:var(--fg);font:15px/1.6 ui-sans-serif,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;}
-  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;}
-  header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:18px;padding:12px 22px;background:rgba(7,11,20,.78);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);flex-wrap:wrap;}
-  .brand{font-weight:800;font-size:20px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;}
-  .brand .spark{color:var(--acc);text-shadow:0 0 12px var(--acc);}
-  .brand b{background:linear-gradient(92deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent;}
-  .navstat{margin-left:auto;display:flex;align-items:center;gap:12px;color:var(--mut);font-size:12px;}
-  .navstat a{color:var(--acc2);font-weight:600;text-decoration:none;}
-  .dotlive{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc);animation:pulse 1.6s infinite;}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-  main{flex:1;display:flex;justify-content:center;padding:24px 16px;}
-  .wrap{width:100%;max-width:1000px;}
-  .eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--acc2);margin:0 0 4px;}
-  .lead{font-size:27px;font-weight:800;margin:0 0 6px;letter-spacing:-.015em;} .lead i{color:var(--acc);font-style:normal;}
-  .hint{color:var(--mut);font-size:14px;margin:0 0 18px;max-width:70ch;}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.35);margin-bottom:16px;}
-  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
-  textarea{width:100%;background:#0a1120;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:13px;resize:vertical;min-height:190px;font-family:ui-monospace,Menlo,Consolas,monospace;}
-  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;}
-  .chip{font-size:13px;color:#bcd;background:#0c1426;border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer;transition:.15s;user-select:none;}
-  .chip:hover{border-color:var(--acc2);color:#fff;} .chip.on{border-color:var(--acc);color:#fff;box-shadow:0 0 0 1px var(--acc) inset;}
-  .row{display:flex;gap:16px;align-items:center;margin:10px 0;flex-wrap:wrap;}
-  label{color:var(--mut);font-size:13px;display:flex;align-items:center;gap:6px;}
-  label input[type=number]{width:74px;background:#0a1120;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:5px 7px;font-size:13px;}
-  button{background:linear-gradient(92deg,var(--acc),var(--acc2));color:#04130f;border:0;border-radius:10px;padding:11px 22px;font-size:15px;font-weight:700;cursor:pointer;transition:.15s;}
-  button:hover:not(:disabled){filter:brightness(1.08);box-shadow:0 0 22px rgba(54,241,205,.3);}
-  button:disabled{background:#1a2238;color:var(--mut);cursor:default;}
-  .eqbox{background:#0a1120;border:1px solid var(--line);border-radius:12px;padding:16px;min-height:74px;display:flex;align-items:center;}
-  .eq{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:17px;line-height:1.5;word-break:break-word;color:var(--acc);}
-  .eq.small{font-size:14px;color:var(--fg);}
-  .track{height:7px;background:#0c1426;border-radius:6px;overflow:hidden;margin:12px 0 6px;}
-  .fill{height:100%;width:0;background:linear-gradient(92deg,var(--acc),var(--acc2));border-radius:6px;transition:width .12s linear;}
-  .meta{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;gap:12px;flex-wrap:wrap;}
-  .meta b{color:var(--acc);font-weight:700;}
-  table{width:100%;border-collapse:collapse;font-size:13.5px;}
-  th{text-align:left;color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.08em;padding:6px 8px;border-bottom:1px solid var(--line);}
-  td{padding:7px 8px;border-bottom:1px solid rgba(29,39,64,.5);vertical-align:top;}
-  tr.knee td{background:rgba(54,241,205,.07);}
-  tr.knee td:first-child{box-shadow:inset 2px 0 0 var(--acc);}
-  td.n{color:var(--mut);white-space:nowrap;} td.r{color:var(--acc2);white-space:nowrap;font-variant-numeric:tabular-nums;}
-  td.f{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-word;}
-  .status{font-size:13px;color:var(--mut);margin-top:10px;} .status.err{color:var(--err);}
-  .tag{display:inline-block;font-size:11px;color:var(--violet);border:1px solid rgba(179,136,255,.35);border-radius:999px;padding:1px 9px;margin-left:8px;vertical-align:middle;}
-  footer{text-align:center;color:var(--mut);font-size:12.5px;padding:18px;border-top:1px solid var(--line);}
-  footer b{color:var(--acc);}
-  @media(max-width:760px){.cols{grid-template-columns:1fr;}}
+:root{color-scheme:light dark;--bg:#fff;--fg:#15181d;--mut:#5a626e;--line:#d9dde3;--soft:#f4f5f7;--acc:#bd3d0a;--bar:#bd3d0a;--err:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e6e8eb;--mut:#a0a7b1;--line:#30353c;--soft:#1b1e23;--acc:#ff8c55;--bar:#ff8c55;--err:#ff9a90}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif}
+.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace}
+a{color:inherit;text-decoration-color:var(--acc);text-underline-offset:3px}a:hover{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header,main,footer{max-width:1000px;margin:0 auto;padding-left:24px;padding-right:24px}
+header{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;padding-top:20px;padding-bottom:20px;font-size:16px}
+.brand{font-weight:700;font-size:21px;margin-right:auto}.brand a{text-decoration:none}
+.navstat{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline}.navstat a{text-decoration:none}
+#boot{color:var(--mut);font-size:15px}
+.lead{font-size:clamp(27px,4vw,38px);line-height:1.15;letter-spacing:-.018em;font-weight:600;margin:20px 0 10px;text-wrap:balance}
+.hint{color:var(--mut);margin:0 0 22px;max-width:41em}
+h2{font-size:20px;margin:0 0 10px;font-weight:600}
+textarea,input[type=text],input[type=number]{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--mut);border-radius:4px;padding:10px;font:inherit;font-size:16px}
+textarea{resize:vertical}
+button{font:inherit;font-size:16px;color:var(--bg);background:var(--fg);border:1px solid var(--fg);border-radius:4px;padding:9px 17px;cursor:pointer}
+button:hover:not(:disabled){background:var(--acc);border-color:var(--acc)}button:disabled{opacity:.5;cursor:default}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+button.chip{font-size:14.5px;color:var(--fg);background:transparent;border-color:var(--line);padding:4px 11px}
+button.chip:hover{background:transparent;border-color:var(--acc);color:var(--acc)}
+button.chip.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.row{display:flex;gap:16px;align-items:center;margin:14px 0;flex-wrap:wrap}
+label{color:var(--mut);font-size:15px}
+.status,.meta{font-size:15px;color:var(--mut)}.status{margin:10px 0 0}.status.err{color:var(--err)}
+.meta{display:flex;justify-content:space-between;gap:6px 18px;flex-wrap:wrap;margin-top:8px;font-variant-numeric:tabular-nums}
+.track{height:8px;background:var(--soft);overflow:hidden}.fill{display:block;height:100%;width:0;background:var(--bar)}
+footer{margin-top:56px;padding-top:18px;padding-bottom:36px;color:var(--mut);font-size:15px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.card{border-top:1.5px solid var(--fg);padding:16px 0 26px;min-width:0}
+textarea{min-height:200px;font:14px/1.5 ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace}
+label{display:flex;align-items:center;gap:8px}label input[type=number]{width:84px;padding:6px 8px}
+.eqbox{min-height:64px}.eq{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;font-size:20px;line-height:1.5;overflow-wrap:anywhere;color:var(--acc)}
+.eq.small{font-size:16px;color:var(--mut)}.meta b{color:var(--fg);font-weight:600}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;padding:6px 14px 6px 0;border-bottom:1.5px solid var(--fg)}
+td{padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:top;font-variant-numeric:tabular-nums}
+td.f{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;font-size:14px;overflow-wrap:anywhere;min-width:260px}
+tr.knee td{font-weight:600;color:var(--acc)}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr);gap:0}}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="spark">⚡</span> <b>Nerve</b> Discover</div>
+  <div class="brand"><a href="../site/index.html">Nerve</a></div>
   <div class="navstat">
-    <a href="../index.html">← Demo</a>
-    <a href="https://github.com/fkkarakurt/nerve" target="_blank" rel="noopener">GitHub</a>
-    <span class="dotlive"></span><span id="boot">loading engine…</span>
+    <a href="../index.html">Language demo</a>
+    <a href="https://github.com/fkkarakurt/nerve">GitHub</a>
+    <span id="boot" role="status">Loading the engine…</span>
   </div>
 </header>
 
 <main><div class="wrap">
 
-  <p class="eyebrow">symbolic regression · webassembly</p>
-  <h1 class="lead">Give it numbers. Get back an <i>equation</i>.</h1>
+  <h1 class="lead">Find the equation behind your data</h1>
   <p class="hint">
-    Not a prediction, not a set of weights — a formula you can read, check
-    against theory and evaluate forever after in nanoseconds. There is no model
-    to download here: equation discovery is pure algorithm, so the whole engine
-    is a WebAssembly module of a few tens of kilobytes. Your data never leaves
-    this tab.
+    Paste a table. The search evolves formulas and returns the best one at each
+    level of complexity, so you can judge how much each extra term is worth.
+    A good fit is evidence, not proof: check the result against theory and new
+    data. Nothing you paste leaves this tab.
   </p>
 
   <div class="cols">
     <div class="card">
-      <p class="eyebrow" style="margin-bottom:8px">1 · the data</p>
+      <h2>Data</h2>
       <div class="chips" id="samples"></div>
       <textarea id="csv" spellcheck="false"></textarea>
       <p class="status" id="datainfo">Inputs in the first columns, the value to
@@ -87,24 +78,24 @@
     </div>
 
     <div class="card">
-      <p class="eyebrow" style="margin-bottom:8px">2 · what it may use</p>
+      <h2>Allowed operations</h2>
       <div class="chips" id="ops"></div>
-      <p class="status">Fewer operators, smaller haystack. Keep it algebraic
-        unless the thing you are modelling really oscillates or decays.</p>
+      <p class="status">Fewer operations make the search easier. Add sin or exp only
+        if the quantity oscillates or decays.</p>
       <div class="row" style="margin-top:14px">
         <label>generations <input type="number" id="gens" value="250" min="20" max="2000" step="10"></label>
         <label>max nodes <input type="number" id="nodes" value="22" min="5" max="60"></label>
         <label>seed <input type="number" id="seed" value="1" min="1"></label>
       </div>
       <div class="row">
-        <button id="go" disabled>Discover the equation</button>
+        <button id="go" disabled>Find the equation</button>
         <span class="status" id="status"></span>
       </div>
     </div>
   </div>
 
   <div class="card">
-    <p class="eyebrow" style="margin-bottom:8px">3 · the search, live</p>
+    <h2>Current best</h2>
     <div class="eqbox"><span class="eq" id="live">—</span></div>
     <div class="track"><div class="fill" id="bar"></div></div>
     <div class="meta">
@@ -116,23 +107,20 @@
   </div>
 
   <div class="card" id="frontcard" style="display:none">
-    <p class="eyebrow" style="margin-bottom:8px">4 · the accuracy / complexity front
-      <span class="tag">the highlighted row is the knee</span></p>
-    <table>
+    <h2>Best equation at each size</h2>
+    <div class="scroll"><table>
       <thead><tr><th style="width:70px">nodes</th><th style="width:110px">R²</th><th>equation</th></tr></thead>
       <tbody id="front"></tbody>
-    </table>
-    <p class="status">Every row is the best equation the search found at that
-      size. Reading down, you can see exactly what each extra term bought — and
-      where it stops buying anything.</p>
+    </table></div>
+    <p class="status">The highlighted row is the simplest equation that gives up
+      almost none of the accuracy available. R² is measured on the data you
+      pasted, so keep some rows back to test it.</p>
   </div>
 
 </div></main>
 
 <footer>
-  <b>Nerve</b> — the modern AI stack in pure C you can read ·
-  <span class="mono">nerve_discover.h</span>, one header, zero dependencies ·
-  Apache-2.0
+  Runs <span class="mono">nerve_discover.h</span>, compiled to WebAssembly.
 </footer>
 
 <script>
@@ -263,8 +251,8 @@
     var box = $("ops");
     box.innerHTML = "";
     OPS.forEach(function (o) {
-      var el = document.createElement("span");
-      el.className = "chip" + (chosenOps[o.key] ? " on" : "");
+      var el = document.createElement("button");
+      el.type = "button"; el.className = "chip" + (chosenOps[o.key] ? " on" : "");
       el.textContent = o.label;
       el.title = o.key.toLowerCase();
       el.onclick = function () {
@@ -297,8 +285,8 @@
   (function renderSamples() {
     var box = $("samples");
     SAMPLES.forEach(function (s, i) {
-      var el = document.createElement("span");
-      el.className = "chip";
+      var el = document.createElement("button");
+      el.type = "button"; el.className = "chip";
       el.textContent = s.name;
       el.onclick = function () {
         Array.prototype.forEach.call(box.children, function (c) {
@@ -340,7 +328,7 @@
 
   function handle(m) {
     if (m.type === "ready") {
-      bootEl.textContent = "engine ready";
+      bootEl.textContent = "Ready";
       goBtn.disabled = false;
       return;
     }
