@@ -25,7 +25,8 @@
 - **Added:** `tests/test_infer.c`, `bench/infer`, `docs/BENCHMARKS.md`,
   `CITATION.cff` and `CONTRIBUTING.md`. CMake runs all three test suites and
   installs all five headers.
-- **Site:** rewritten, with a live equation search on the front page.
+- **Site:** rewritten, with a live equation search on the front page and
+  documentation for all five headers at `/docs/`.
 
 ### Added — `nerve_discover.h`: symbolic regression in one header
 - **New single-header library: give it data, get back an equation.**

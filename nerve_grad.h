@@ -18,12 +18,7 @@
 /*
  * nerve_grad.h - reverse-mode automatic differentiation on a tape (prototype)
  * ---------------------------------------------------------------------------
- * This is a de-risking prototype for ROADMAP Phase 2, NOT yet part of the
- * shipped library. It answers one question: can a readable, single-header
- * reverse-mode autodiff engine — the spine that makes convolutions, attention
- * and a pure-C Transformer *expressible instead of hand-coded* — stay tiny?
- *
- * The whole engine is below ~200 lines. Every operation records itself on a
+ * Every operation records itself on a
  * tape at forward time; ng_backward() walks the tape in reverse and fills in
  * each tensor's gradient. No gradient is ever written by hand: you compose
  * forward ops, call backward, and the chain rule falls out.

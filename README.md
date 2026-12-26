@@ -10,10 +10,10 @@ language models, and finds equations in data. Each part is one file that needs a
 C compiler and `libm`, and nothing else.
 
 **[Website and live experiment](https://fkkarakurt.github.io/Nerve/)** ·
+[Documentation](https://fkkarakurt.github.io/Nerve/docs/) ·
 [Equation discovery in the browser](https://fkkarakurt.github.io/Nerve/discover/) ·
 [Benchmarks](docs/BENCHMARKS.md) ·
-[References](docs/REFERENCES.md) ·
-[Manual (PDF)](nerve_manual.pdf)
+[References](docs/REFERENCES.md)
 
 | Header | Purpose | Standard | Tests |
 |---|---|---|---|
@@ -75,8 +75,10 @@ cc -O2 main.c -lm
 ```
 
 A lower-level API gives control over the optimiser, activation, initialisation,
-L2 penalty, dropout, and persistence. It is documented at the top of `nerve.h`
-and in the manual.
+L2 penalty, dropout, and persistence. See the
+[documentation](https://fkkarakurt.github.io/Nerve/docs/#train).
+The mathematics is derived in the [manual](nerve_manual.pdf), which describes
+version 1.0; the licence it names has since changed to Apache-2.0.
 
 `nerve.h` carries its own random generator, so a seed gives the same stream on
 every platform. Trained weights can still differ in the last digits, because

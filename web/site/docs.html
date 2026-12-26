@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nerve: documentation</title>
+<meta name="description" content="How to use the five Nerve headers and the npm package, with complete examples and the API of each.">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#15181d;--mut:#5a626e;--rule:#d9dde3;--soft:#f4f5f7;--sig:#bd3d0a;--bar:#aeb5bf}
+@media(prefers-color-scheme:dark){:root{--bg:#121417;--ink:#e6e8eb;--mut:#a0a7b1;--rule:#30353c;--soft:#1b1e23;--sig:#ff8c55;--bar:#59616c}}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif}
+.page{max-width:1080px;margin:0 auto;padding:0 28px}
+a{color:inherit;text-decoration-color:var(--sig);text-underline-offset:3px}a:hover{color:var(--sig)}
+:focus-visible{outline:2px solid var(--sig);outline-offset:3px}
+code,pre{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace}code{font-size:.84em}
+.top{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:baseline;padding:22px 0;font-size:16px}
+.top b{font-size:21px;margin-right:auto}.top a,.toc a{text-decoration:none}
+.cols{display:grid;grid-template-columns:12.5rem minmax(0,1fr);gap:48px;margin-top:20px}
+.toc{position:sticky;top:20px;align-self:start;display:grid;gap:8px;font-size:16px}
+h1{font-size:40px;line-height:1.1;letter-spacing:-.02em;font-weight:600;margin:0 0 14px}
+h2{font-size:27px;line-height:1.2;font-weight:600;margin:0 0 12px}h3{font-size:18px;margin:28px 0 8px}
+section{padding-top:48px}p{margin:0 0 1em;max-width:43rem}.note{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:10px 0}
+pre{background:var(--soft);padding:16px 18px;overflow-x:auto;font-size:14.5px;line-height:1.55;margin:0 0 1.2em;border-radius:4px}pre code{font-size:inherit}
+.scroll{overflow-x:auto;margin:0 0 1.2em}table{border-collapse:collapse;width:100%;font-size:16px}
+td{border-bottom:1px solid var(--rule);padding:9px 20px 9px 0;vertical-align:top}td:first-child{width:46%}td:first-child code{white-space:pre-wrap}
+footer{margin-top:70px;border-top:1px solid var(--rule);padding:22px 0 46px;font-size:15.5px;color:var(--mut)}
+@media(max-width:780px){.page{padding:0 18px}.cols{grid-template-columns:minmax(0,1fr);gap:10px}.toc{position:static;grid-template-columns:1fr 1fr;margin-bottom:26px}.top b{width:100%}td{display:block;width:100%!important;padding:2px 0}td:first-child{border:0;padding-top:10px;overflow-wrap:anywhere}td:last-child{padding-bottom:10px}}
+</style>
+</head>
+<body>
+<div class="page">
+<nav class="top" aria-label="Main"><b><a href="../">Nerve</a></b><a href="../discover/">Equation discovery</a><a href="../demo/">Language demo</a><a href="https://github.com/fkkarakurt/nerve">GitHub</a></nav>
+<div class="cols">
+<nav class="toc" aria-label="On this page">
+<a href="#install">Install</a>
+<a href="#train">Train a network</a>
+<a href="#discover">Find an equation</a>
+<a href="#infer">Run a language model</a>
+<a href="#embed">Compare sentences</a>
+<a href="#grad">Differentiate a computation</a>
+<a href="#js">JavaScript</a>
+</nav>
+<main>
+<h1>Documentation</h1>
+<p>Each part of Nerve stands alone, so read only the section you need. The C examples are complete programs.</p>
+
+<section id="install">
+<h2>Install</h2>
+<p>For C, copy the header you need into your project. In exactly one source file, define its implementation macro before including it. Other files include the header without the macro.</p>
+<div class="scroll"><table><tbody><tr><td><code>nerve.h</code></td><td><code>NERVE_IMPLEMENTATION</code>, C89 or later</td></tr>
+<tr><td><code>nerve_discover.h</code></td><td><code>NERVE_DISCOVER_IMPLEMENTATION</code>, C99</td></tr>
+<tr><td><code>nerve_infer.h</code></td><td><code>NERVE_INFER_IMPLEMENTATION</code>, C99</td></tr>
+<tr><td><code>nerve_embed.h</code></td><td><code>NERVE_EMBED_IMPLEMENTATION</code>, C99</td></tr>
+<tr><td><code>nerve_grad.h</code></td><td><code>NERVE_GRAD_IMPLEMENTATION</code>, C89 or later</td></tr></tbody></table></div>
+<pre class="sh"><code>cc -O2 main.c -lm</code></pre>
+<p>For language models, build with <code>-O3 -march=native</code>, and add <code>-fopenmp</code> to use several cores. With CMake, add the repository and link <code>nerve::nerve</code>.</p>
+<p>For JavaScript, the package runs in browsers and in Node 18 or later:</p>
+<pre class="sh"><code>npm install @fkkarakurt/nerve</code></pre>
+</section>
+
+<section id="train">
+<h2>Train a network</h2>
+<p>Describe the layers as text, fit, predict. Inputs and targets are flat arrays, one sample after another.</p>
+<pre class="c"><code>#define NERVE_IMPLEMENTATION
+#include "nerve.h"
+#include &lt;stdio.h&gt;
+
+int main(void) {
+    float X[] = {0,0, 0,1, 1,0, 1,1};
+    float y[] = {0, 1, 1, 0};
+    nerve_config_t cfg = nerve_default_config();
+    nerve_t *net, *copy;
+    float out;
+
+    cfg.lr   = 0.02f;
+    cfg.seed = 7;
+    net = nerve_new_ex("2-&gt;8-&gt;1", &amp;cfg);
+    nerve_fit(net, X, y, 4, 3000);
+
+    nerve_save(net, "xor.net");
+    copy = nerve_load("xor.net");
+    net_set_activation(copy, NERVENET_ACTIVATION_TANH);  /* not stored in the file */
+    nerve_predict(copy, X + 2, &amp;out);
+    printf("0 xor 1 = %.2f\n", out);
+
+    nerve_free(net);
+    nerve_free(copy);
+    return 0;
+}</code></pre>
+<p class="note">A saved file holds the weights, not the activation or the optimiser. Set them again after loading, as above.</p>
+<h3>Simple interface</h3>
+<div class="scroll"><table><tbody><tr><td><code>nerve_new("2-&gt;8-&gt;1")</code></td><td>New network: Adam, tanh, Xavier initialisation. Free it with <code>nerve_free</code>.</td></tr>
+<tr><td><code>nerve_new_ex(topology, &amp;cfg)</code></td><td>The same with your own optimiser, activation, <code>lr</code>, <code>l2</code>, <code>dropout</code> and <code>seed</code>. Without a seed, each run starts from the clock and differs.</td></tr>
+<tr><td><code>nerve_fit(net, X, y, n, epochs)<br>nerve_fit_verbose(..., print_every)</code></td><td>Train on <code>n</code> samples.</td></tr>
+<tr><td><code>nerve_predict(net, x, out)</code></td><td>Write the outputs for one input.</td></tr>
+<tr><td><code>nerve_classify(net, x)</code></td><td>Index of the largest output.</td></tr>
+<tr><td><code>nerve_score(net, X, y, n)</code></td><td>Accuracy, for one-hot targets.</td></tr>
+<tr><td><code>nerve_save(net, path)<br>nerve_load(path)</code></td><td>Text file with the weights.</td></tr></tbody></table></div>
+<h3>Full control</h3>
+<div class="scroll"><table><tbody><tr><td><code>net_allocate(layers, n0, n1, ...)<br>net_free(net)</code></td><td>Allocate a network of the given layer sizes.</td></tr>
+<tr><td><code>net_initialize_xavier(net)<br>net_initialize_he(net)</code></td><td>Initial weights. Use He with ReLU.</td></tr>
+<tr><td><code>net_set_activation(net, a)</code></td><td><code>NERVENET_ACTIVATION_SIGMOID</code>, <code>_TANH</code>, <code>_RELU</code>, <code>_LEAKY_RELU</code>.</td></tr>
+<tr><td><code>net_set_optimizer(net, o)</code></td><td><code>NERVENET_OPTIMIZER_ADAM</code> or <code>_SGD</code>.</td></tr>
+<tr><td><code>net_set_classification(net)</code></td><td>Softmax output with cross-entropy loss.</td></tr>
+<tr><td><code>net_set_learning_rate, net_set_momentum<br>net_set_l2_lambda, net_set_dropout</code></td><td>Training settings; each takes the network and a value.</td></tr>
+<tr><td><code>net_compute(net, in, out)<br>net_compute_output_error(net, target)<br>net_train(net)</code></td><td>One training step on one sample, in this order.</td></tr>
+<tr><td><code>net_train_epoch(net, X, y, n, n_in, n_out, batch)</code></td><td>One shuffled epoch. Returns the mean error.</td></tr>
+<tr><td><code>net_compute_accuracy(...)<br>net_confusion_matrix(...)</code></td><td>Evaluation over a data set.</td></tr>
+<tr><td><code>net_bsave(path, net)<br>net_bload(path)</code></td><td>Binary save and load.</td></tr>
+<tr><td><code>nerve_seed(s)</code></td><td>Reseed the generator. The same seed gives the same stream on every platform.</td></tr></tbody></table></div>
+</section>
+
+<section id="discover">
+<h2>Find an equation</h2>
+<p>Give it a table; it returns the best formula at each size. The knee is the simplest one that gives up almost none of the accuracy.</p>
+<pre class="c"><code>#define NERVE_DISCOVER_IMPLEMENTATION
+#include "nerve_discover.h"
+
+int main(void) {
+    double a[] = {0.387, 0.723, 1, 1.524, 5.204, 9.583, 19.191, 30.07, 39.482};
+    double T[] = {0.2408, 0.6152, 1, 1.8808, 11.862, 29.457, 84.016, 164.79, 247.94};
+    char *names[] = {"a"};
+    nd_options opt = nd_defaults();
+    nd_model *m;
+    int i;
+
+    opt.ops = ND_OPS_ALGEBRA;             /* no sin, exp or log */
+    m = nd_fit(a, T, 9, 1, opt);
+    if (!m) return 1;
+    for (i = 0; i &lt; nd_count(m); i++) {
+        nd_print(nd_at(m, i), names, stdout);
+        printf("\n");
+    }
+    printf("knee: ");
+    nd_print(nd_knee(m, 0.05), names, stdout);
+    printf("\n");
+    nd_free(m);
+    return 0;
+}</code></pre>
+<div class="scroll"><table><tbody><tr><td><code>nd_fit(X, y, n, nvars, opt)</code></td><td>Search. <code>X</code> is row by row: <code>X[i*nvars + j]</code>. Returns NULL on bad input.</td></tr>
+<tr><td><code>nd_count(m), nd_at(m, i)</code></td><td>The equations, simplest first.</td></tr>
+<tr><td><code>nd_knee(m, slack)</code></td><td>Simplest equation within <code>slack</code> of the accuracy available; 0.05 is a good start.</td></tr>
+<tr><td><code>nd_best(m)</code></td><td>The most accurate equation, usually the longest.</td></tr>
+<tr><td><code>nd_eval(e, x)</code></td><td>Evaluate an equation on one row.</td></tr>
+<tr><td><code>nd_r2(e, X, y, n, nvars)<br>nd_rmse(...)</code></td><td>Accuracy. Use rows that were not in the search.</td></tr>
+<tr><td><code>nd_format(e, names, buf, cap)<br>nd_print(e, names, file)</code></td><td>The equation as text.</td></tr></tbody></table></div>
+<h3>Options</h3>
+<div class="scroll"><table><tbody><tr><td><code>ops</code></td><td>Allowed operations: <code>ND_OPS_ARITH</code>, <code>_ALGEBRA</code>, <code>_DEFAULT</code>, <code>_ALL</code>, or any <code>ND_OP_*</code> combined. Fewer make the search easier.</td></tr>
+<tr><td><code>generations, population, islands</code></td><td>Search effort: 300, 400 and 5 by default.</td></tr>
+<tr><td><code>max_nodes</code></td><td>Largest formula allowed: 28.</td></tr>
+<tr><td><code>seed</code></td><td>The same seed repeats the same run with the same build.</td></tr>
+<tr><td><code>progress, user</code></td><td>Callback for each generation; return non-zero to stop early.</td></tr></tbody></table></div>
+</section>
+
+<section id="infer">
+<h2>Run a language model</h2>
+<p>The engine reads its own <code>.nrv</code> format. <a href="https://github.com/fkkarakurt/nerve/tree/main/studies/infer">studies/infer</a> explains how to convert a Llama-style checkpoint and shrink it to 8 bits.</p>
+<pre class="c"><code>#define NERVE_INFER_IMPLEMENTATION
+#include "nerve_infer.h"
+#include &lt;stdio.h&gt;
+
+static int show(int prev, int token, void *tk) {
+    fputs(nerve_tokenizer_decode((nerve_tokenizer *)tk, prev, token), stdout);
+    return 0;                             /* non-zero stops */
+}
+
+int main(void) {
+    nerve_transformer model;
+    nerve_tokenizer tk;
+    int tokens[256], n;
+
+    if (nerve_infer_load(&amp;model, "model_q8.nrv")) return 1;
+    if (nerve_tokenizer_load(&amp;tk, "nerve.tok")) return 1;
+
+    n = nerve_tokenizer_encode(&amp;tk, "Once upon a time", 1, 0, tokens);
+    nerve_infer_greedy(&amp;model, NULL, tokens, n, 100, 4, show, &amp;tk, NULL);
+    printf("\n");
+
+    nerve_tokenizer_free(&amp;tk);
+    nerve_infer_free(&amp;model);
+    return 0;
+}</code></pre>
+<div class="scroll"><table><tbody><tr><td><code>nerve_infer_load(&amp;t, path)<br>nerve_infer_free(&amp;t)</code></td><td>Load a model. Returns 0, or a negative number if the file is missing or damaged.</td></tr>
+<tr><td><code>nerve_infer_greedy(&amp;t, draft, tokens, n, max_len,<br>    k, on_token, user, &amp;stats)</code></td><td>Greedy decoding. With <code>k</code> above 0, up to <code>k</code> tokens are guessed and checked in one pass: by the smaller model <code>draft</code>, or from earlier text if it is NULL. The output does not depend on either.</td></tr>
+<tr><td><code>nerve_sampler_init(&amp;s, vocab, temperature, top_p, seed)<br>nerve_generate(&amp;t, &amp;tk, &amp;s, prompt, steps, on_piece, user)</code></td><td>Sampled generation from a text prompt.</td></tr>
+<tr><td><code>nerve_infer_forward(&amp;t, token, pos)</code></td><td>Logits after one token, or NULL if an argument is out of range.</td></tr>
+<tr><td><code>nerve_infer_forward_batch(&amp;t, tokens, n, pos)</code></td><td>The same for up to 8 tokens in one pass.</td></tr>
+<tr><td><code>nerve_infer_prefill(&amp;t, tokens, n, pos)</code></td><td>Read a prompt without computing logits.</td></tr>
+<tr><td><code>nerve_infer_hidden(&amp;t)</code></td><td>The last hidden state, for use as features.</td></tr>
+<tr><td><code>nerve_tokenizer_encode(&amp;tk, text, bos, eos, tokens)</code></td><td>Text to tokens. <code>tokens</code> needs room for <code>strlen(text) + 3</code>.</td></tr></tbody></table></div>
+</section>
+
+<section id="embed">
+<h2>Compare sentences</h2>
+<p>The encoder maps a sentence to a vector of length one, so the dot product of two vectors is their similarity. <a href="https://github.com/fkkarakurt/nerve/tree/main/studies/embed">studies/embed</a> explains how to convert the MiniLM weights.</p>
+<pre class="c"><code>#define NERVE_EMBED_IMPLEMENTATION
+#include "nerve_embed.h"
+#include &lt;stdio.h&gt;
+
+int main(void) {
+    nerve_embed_t m;
+    float a[384], b[384], dot = 0;        /* 384 = nerve_embed_dim(&amp;m) */
+    int i;
+
+    if (nerve_embed_load(&amp;m, "minilm_q8.nre", "vocab.txt")) return 1;
+    nerve_embed_text(&amp;m, "a puppy is running on the grass", a);
+    nerve_embed_text(&amp;m, "a young dog plays in the park", b);
+    for (i = 0; i &lt; nerve_embed_dim(&amp;m); i++) dot += a[i] * b[i];
+    printf("similarity %.2f\n", dot);
+    nerve_embed_free(&amp;m);
+    return 0;
+}</code></pre>
+</section>
+
+<section id="grad">
+<h2>Differentiate a computation</h2>
+<p>A small prototype. Build a loss from tensor operations, call <code>ng_backward</code>, and every parameter has its gradient.</p>
+<pre class="c"><code>#define NERVE_GRAD_IMPLEMENTATION
+#include "nerve_grad.h"
+#include &lt;stdio.h&gt;
+
+int main(void) {
+    tensor *x = t_param(2, 2), *w = t_param(2, 2), *loss;
+    tensor *params[1];
+    int label[2] = {0, 1}, i;
+
+    x-&gt;data[0] = 1; x-&gt;data[3] = 1;       /* two one-hot samples */
+    params[0] = w;
+    for (i = 0; i &lt; 100; i++) {
+        ng_zero_grad(params, 1);
+        loss = t_softmax_cross_entropy(t_matmul(x, w), label);
+        ng_backward(loss);
+        if (i % 33 == 0) printf("loss %.3f\n", loss-&gt;data[0]);
+        ng_sgd_step(params, 1, 1.0f);
+        ng_end_step();
+    }
+    return 0;
+}</code></pre>
+<p>Operations: <code>t_matmul</code>, <code>t_add_bias</code>, <code>t_relu</code>, <code>t_softmax_cross_entropy</code>.</p>
+</section>
+
+<section id="js">
+<h2>JavaScript</h2>
+<h3>Equations</h3>
+<p>A small module with nothing else to download.</p>
+<pre class="js"><code>import { load, Ops } from "@fkkarakurt/nerve/discover";
+
+const d = await load();
+const { knee, front } = d.fromTable(`a,T
+0.387,0.2408
+0.723,0.6152
+1.000,1.0000
+1.524,1.8808
+5.204,11.862
+9.583,29.457`, { ops: Ops.ALGEBRA });
+
+console.log(knee.equation, knee.r2);
+console.log(front.length, "equations");</code></pre>
+<div class="scroll"><table><tbody><tr><td><code>fromTable(csv, opts)</code></td><td>Inputs in the first columns, the value to explain in the last. A header row names the variables.</td></tr>
+<tr><td><code>fit({ X, y, names }, opts)</code></td><td>The same from arrays, <code>X</code> row by row.</td></tr>
+<tr><td><code>opts</code></td><td><code>ops</code>, <code>generations</code>, <code>maxNodes</code>, <code>population</code>, <code>seed</code>.</td></tr></tbody></table></div>
+<h3>Text</h3>
+<p>This entry point contains its models, about 38 MB.</p>
+<pre class="js"><code>import Nerve from "@fkkarakurt/nerve";
+
+const nerve = await Nerve.load();
+
+// generate
+nerve.generate("Once upon a time", { steps: 40, onToken: t =&gt; process.stdout.write(t) });
+
+// teach your own categories
+nerve.teach([
+  { text: "schedule a meeting tomorrow", label: "calendar" },
+  { text: "i want to eat a hamburger",   label: "food" },
+  { text: "go for a run in the park",    label: "fitness" },
+]);
+console.log(nerve.classify("i want a pizza").label);
+
+// search by meaning
+nerve.index(["The capital of France is Paris.", "Coffee contains caffeine."]);
+console.log(nerve.search("what keeps me awake?")[0].text);</code></pre>
+<div class="scroll"><table><tbody><tr><td><code>generate(prompt, opts)</code></td><td><code>steps</code>, <code>temperature</code>, <code>topP</code>, <code>seed</code>, <code>onToken</code>. It blocks until finished; in a browser, call it from a worker.</td></tr>
+<tr><td><code>embed(text)</code></td><td><code>Float32Array</code> of length one.</td></tr>
+<tr><td><code>similarity(a, b)</code></td><td>Between -1 and 1.</td></tr>
+<tr><td><code>teach(examples), classify(text)</code></td><td>Train a classifier on the embeddings, then use it. Returns <code>label</code>, <code>confidence</code>, <code>scores</code>.</td></tr>
+<tr><td><code>index(notes), search(query, k)</code></td><td>The <code>k</code> closest notes, with scores.</td></tr></tbody></table></div>
+</section>
+</main>
+</div>
+<footer>Further detail is in the comment at the top of each header. <a href="https://github.com/fkkarakurt/nerve/blob/main/docs/BENCHMARKS.md">Benchmarks</a>, <a href="https://github.com/fkkarakurt/nerve/blob/main/docs/REFERENCES.md">references</a>.</footer>
+</div>
+</body>
+</html>

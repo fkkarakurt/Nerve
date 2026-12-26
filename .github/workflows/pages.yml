@@ -84,8 +84,9 @@ jobs:
       - name: Assemble the site
         run: |
           set -eux
-          mkdir -p _site/demo _site/discover
+          mkdir -p _site/docs _site/demo _site/discover
           cp web/site/index.html _site/index.html
+          cp web/site/docs.html  _site/docs/index.html
           cp web/index.html web/nerve.js web/nerve.wasm web/nerve.data _site/demo/
           cp web/mnist_mlp.bin _site/demo/
           cp web/discover/index.html            _site/discover/
@@ -93,7 +94,8 @@ jobs:
           cp web/discover/nerve_discover.js     _site/discover/
           cp web/discover/nerve_discover.wasm   _site/discover/
 
-          # Both demos link home by their in-repo path.
+          # Both demos link home, and to the docs, by their in-repo path.
+          sed -i -E 's#href="(\.\./)?site/docs\.html"#href="../docs/"#' _site/demo/index.html _site/discover/index.html
           sed -i 's|href="site/index\.html"|href="../"|' _site/demo/index.html
           sed -i 's|href="\.\./site/index\.html"|href="../"|' _site/discover/index.html
 
@@ -106,7 +108,7 @@ jobs:
           sed -i 's|href="discover/index\.html"|href="../discover/"|' _site/demo/index.html
 
           # Fail loudly rather than publishing a page with a dead demo link.
-          if grep -nE 'href="[^":]*index\.html"' _site/index.html _site/*/index.html; then
+          if grep -nE 'href="[^":]*\.html"' _site/index.html _site/*/index.html; then
             echo "an in-repo link was not rewritten" >&2; exit 1
           fi
 

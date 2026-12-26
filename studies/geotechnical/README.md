@@ -1,6 +1,6 @@
 # Nerve in Geotechnical Engineering â€” Slope Stability Case Study
 
-Can **Nerve** (the zero-dependency MLP in `../nerve.h`) do useful geotechnical
+Can **Nerve** (the zero-dependency MLP in `../../nerve.h`) do useful geotechnical
 work? This folder answers that with a real engineering task: predicting the
 **Factor of Safety (FS)** of a slope from its soil, geometry, groundwater and
 reinforcement parameters.
@@ -72,4 +72,4 @@ screens safe vs. unsafe slopes at 98 % accuracy with no unsafe-as-safe errors â€
 so it works well as a fast **preliminary FS estimator / design screen**. It does
 not replace a limit-equilibrium or FEM analysis for final design, but it is a
 solid surrogate for rapid parametric studies, sensitivity sweeps, and early-stage
-optioneering. Everything here is self-contained in `geotechnical_tests/`.
+optioneering.

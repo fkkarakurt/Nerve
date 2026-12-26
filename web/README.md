@@ -1,11 +1,14 @@
-# Nerve — in the browser (WebAssembly)
+# Website
 
-The same zero-dependency C engine (`nerve_infer.h`), compiled to
-WebAssembly, running a real language model **entirely in your browser** — no
-server, no GPU, no data leaving the page. Click, type, watch it write.
+What is published at https://fkkarakurt.github.io/Nerve/. The Pages workflow
+builds it whenever `main` changes.
 
-This is a *showcase*, kept modular so it can graduate into its own repo / a
-GitHub Pages site without touching the core library.
+| Source | Published at |
+|---|---|
+| `site/index.html` | `/` |
+| `site/docs.html` | `/docs/` |
+| `index.html`, `nerve_web.c` | `/demo/`, the language demo |
+| [`discover/`](discover/) | `/discover/`, equation discovery |
 
 ## Build
 
@@ -28,13 +31,5 @@ python -m http.server 8000
 # open http://localhost:8000/
 ```
 
-## Files
-
-| File | What it is |
-|------|------------|
-| `nerve_web.c`  | WASM entry points; reuses the engine unchanged, streams tokens to JS. |
-| `index.html`   | The demo page (prompt → in-browser generation). |
-| `build.ps1`    | Copies the model in and runs `emcc`. |
-
-The model used here is the small `stories15M` (int8, ~15 MB) so the page loads
-fast. The full 1.1B model runs on the desktop/CLI, not in a browser tab.
+The demo uses the 15M-parameter story model so that the page loads quickly.
+`build.sh` does the same as `build.ps1` on Linux and macOS.
