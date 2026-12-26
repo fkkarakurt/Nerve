@@ -1,12 +1,15 @@
-# Nerve (JS/TS) — on-device AI in WebAssembly
+# Nerve for JavaScript
 
-An **equation discoverer**, a real Transformer text generator, and a MiniLM
-sentence-embedding model, running entirely in WebAssembly — in the browser or
-Node. No server, no GPU, no API key, no per-token cost. The data never leaves
-the machine.
+Find equations in data, generate text with a small language model, and compare
+sentences by meaning, in the browser or Node. It is
+[Nerve](https://github.com/fkkarakurt/Nerve), written in C, compiled to
+WebAssembly. Everything runs locally and there are no dependencies.
 
-Built from [Nerve](https://github.com/fkkarakurt/nerve): zero-dependency AI in
-pure C.
+Two entry points:
+
+- `@fkkarakurt/nerve/discover` finds equations. About 65 KB.
+- `@fkkarakurt/nerve` generates and compares text. It contains its models,
+  about 38 MB.
 
 ## Install
 
@@ -28,7 +31,7 @@ const story = nerve.generate("Once upon a time", {
 });
 
 // 2. understand meaning
-nerve.similarity("a puppy on the grass", "a young dog in the park"); // ~0.7
+nerve.similarity("a puppy on the grass", "a young dog in the park"); // about 0.5
 
 // 3. learn your own categories (on-device, in ms)
 nerve.teach([
@@ -58,12 +61,9 @@ nerve.search("what keeps me awake?"); // [{ text: "Coffee contains caffeine.", s
 Generation is synchronous (runs to completion); for long outputs in the browser,
 call it from a Web Worker to keep the UI responsive.
 
-## Give it numbers, get back an equation
+## Find an equation
 
-A separate entry point, and the interesting one: symbolic regression. Hand it a
-table and it returns a **formula** — not a prediction, not weights, but
-something you can read, check against theory, and evaluate in nanoseconds
-forever after.
+Give it a table and it returns a formula you can read and check.
 
 ```js
 import { load, Ops } from "@fkkarakurt/nerve/discover";
@@ -101,11 +101,11 @@ d.fit({ X, y, names: ["width", "height"] },   // X row-major
 
 | | |
 |--|--|
-| `load()` | Load the engine. **Nothing to download** — an equation discoverer has no weights, so this is a ~62 KB module and it starts instantly. |
+| `load()` | Load the engine. |
 | `fromTable(csv, opts?)` | Discover from a CSV string: inputs first, the value to explain last, optional header row for names. |
 | `fit({X, y, names}, opts?)` | Discover from arrays. |
 | `parseTable(csv)` | Just the parser, if you want the arrays yourself. |
-| `Ops.ARITH` / `ALGEBRA` / `DEFAULT` / `ALL` | Which operators the search may use. Fewer operators, smaller haystack — keep it `ALGEBRA` unless the thing really oscillates or decays. |
+| `Ops.ARITH` / `ALGEBRA` / `DEFAULT` / `ALL` | Which operators the search may use. Fewer make the search easier; start with `ALGEBRA` unless the quantity oscillates or decays. |
 
 Options: `ops`, `generations` (250), `maxNodes` (24), `population` (300),
 `seed` (1 — same seed, same answer), `kneeSlack` (0.02).

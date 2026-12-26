@@ -25,6 +25,9 @@
 - **Added:** `tests/test_infer.c`, `bench/infer`, `docs/BENCHMARKS.md`,
   `CITATION.cff` and `CONTRIBUTING.md`. CMake runs all three test suites and
   installs all five headers.
+- **npm 2.3.0:** built with the new engine, and built, tested and published by a
+  workflow. Restores the `discover` entry point, which the published 2.1.1 lacks.
+- **Removed:** the third-party data file of the geotechnical study.
 - **Site:** rewritten, with a live equation search on the front page and
   documentation for all five headers at `/docs/`.
 

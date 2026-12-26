@@ -1,0 +1,85 @@
+name: npm package
+
+# Builds the package, installs it into an empty project and tests it there.
+# Pushing a tag such as npm-v2.3.0 also publishes it.
+#
+# Publishing uses npm's trusted publishing: npmjs.com is told once that this
+# workflow in this repository may publish, so no token is stored anywhere.
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'npm-v*' ]
+    paths: [ 'npm/**', 'web/nerve_web.c', 'nerve_*.h', '.github/workflows/npm.yml' ]
+  pull_request:
+    paths: [ 'npm/**', 'web/nerve_web.c', 'nerve_*.h', '.github/workflows/npm.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.61
+          actions-cache-folder: emsdk-cache
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: The tag must match package.json
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "$GITHUB_REF_NAME" = "npm-v$(node -p "require('./npm/package.json').version")"
+
+      - name: Fetch the models
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download models-v1 --repo "$GITHUB_REPOSITORY" --dir web \
+            --pattern 'model_q8.nrv' --pattern 'nerve.tok' \
+            --pattern 'minilm_q8.nre' --pattern 'vocab.txt'
+
+      - name: Build
+        run: sh npm/build.sh
+
+      - name: Test the packed package in an empty project
+        run: |
+          set -eux
+          cp LICENSE npm/
+          (cd npm && npm pack --pack-destination "$RUNNER_TEMP")
+          mkdir "$RUNNER_TEMP/try" && cp npm/test.mjs "$RUNNER_TEMP/try/"
+          cd "$RUNNER_TEMP/try"
+          npm init -y > /dev/null
+          npm install "$RUNNER_TEMP"/fkkarakurt-nerve-*.tgz
+          node test.mjs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: ${{ runner.temp }}/fkkarakurt-nerve-*.tgz
+
+  publish:
+    name: Publish to npm
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/npm-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v5
+        with:
+          name: package
+      - run: |
+          npm install -g npm@11
+          npm --version
+          npm publish ./fkkarakurt-nerve-*.tgz --access public

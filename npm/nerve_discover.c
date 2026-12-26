@@ -22,7 +22,7 @@
  * parsing a CSV is something JavaScript does perfectly well and C should not
  * have to. There is no model to load and no state to keep between calls.
  *
- * Built by build.ps1 into npm/discover.mjs + npm/discover.wasm.
+ * Built by build.sh into npm/discover.mjs + npm/discover.wasm.
  */
 #define NERVE_DISCOVER_IMPLEMENTATION
 #include "../nerve_discover.h"
