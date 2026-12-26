@@ -56,11 +56,11 @@ jobs:
           trap 'rc=$?; cat "$RUNNER_TEMP/log" >&3; [ $rc = 0 ] || { printf "::error::"; tail -n 25 "$RUNNER_TEMP/log" | sed "s/%/%25/g" | awk "{printf \"%s%%0A\", \$0}"; echo; } >&3' EXIT
           cp LICENSE npm/
           (cd npm && npm pack --pack-destination "$RUNNER_TEMP")
-          mkdir "$RUNNER_TEMP/try" && cp npm/test.mjs "$RUNNER_TEMP/try/"
+          mkdir "$RUNNER_TEMP/try" && cp npm/check.mjs "$RUNNER_TEMP/try/"
           cd "$RUNNER_TEMP/try"
           npm init -y > /dev/null
           npm install "$RUNNER_TEMP"/fkkarakurt-nerve-*.tgz
-          node test.mjs
+          node check.mjs
 
       - uses: actions/upload-artifact@v4
         with:
