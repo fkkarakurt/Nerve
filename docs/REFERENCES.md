@@ -24,7 +24,7 @@ deploy) fits in code a person can hold in their head.
 | Dropout | Srivastava et al., *Dropout: A Simple Way to Prevent Neural Networks from Overfitting*, JMLR 2014 |
 | Softmax + cross-entropy | Bridle, *Probabilistic interpretation of feedforward classification network outputs*, 1990 |
 
-## Automatic differentiation (`studies/autograd/nerve_grad.h`)
+## Automatic differentiation (`nerve_grad.h`)
 
 | Component | Reference |
 |-----------|-----------|
@@ -32,7 +32,7 @@ deploy) fits in code a person can hold in their head.
 | Modern survey | Baydin et al., *Automatic Differentiation in Machine Learning: a Survey*, JMLR 2018 |
 | Minimal didactic engines | micrograd (Karpathy); tinygrad — prior art for "small but real" autodiff |
 
-## Decoder Transformer inference (`studies/infer/nerve_infer.h`)
+## Decoder Transformer inference (`nerve_infer.h`)
 
 | Component | Reference |
 |-----------|-----------|
@@ -43,11 +43,13 @@ deploy) fits in code a person can hold in their head.
 | SiLU / Swish activation | Elfwing et al., 2018; Ramachandran, Zoph & Le, 2017 |
 | Grouped-query attention | Ainslie et al., *GQA*, 2023 |
 | Llama / Llama 2 architecture | Touvron et al., *LLaMA*, 2023; *Llama 2*, 2023 |
+| Speculative decoding (verifying a draft in one pass) | Leviathan, Kalman & Matias, *Fast Inference from Transformers via Speculative Decoding*, ICML 2023; Chen et al., *Accelerating Large Language Model Decoding with Speculative Sampling*, 2023 |
+| Drafting by copying earlier text | Yang et al., *Inference with Reference: Lossless Acceleration of Large Language Models*, 2023; Saxena, *Prompt Lookup Decoding*, 2023 |
 | Nucleus (top-p) sampling | Holtzman et al., *The Curious Case of Neural Text Degeneration*, ICLR 2020 |
 | TinyStories (small-model coherence) | Eldan & Li, *TinyStories*, 2023 |
 | Single-file inference, prior art | Karpathy, *llama2.c* (architecture/format reference) |
 
-## Sentence-embedding encoder (`studies/embed/nerve_embed.h`)
+## Sentence-embedding encoder (`nerve_embed.h`)
 
 | Component | Reference |
 |-----------|-----------|

@@ -5,6 +5,28 @@
 
 ## [Unreleased] — in progress
 
+### Faster engines, tests for inference, and a new site
+- **`nerve_infer.h`:** int8 products run in integer arithmetic, with identical
+  results on every instruction set. Fast without `-ffast-math`.
+- **`nerve_infer.h`:** `nerve_infer_forward_batch`, `nerve_infer_prefill` and
+  `nerve_infer_greedy`, which can verify a draft of several tokens in one pass.
+  The output is the same as without a draft.
+- **`nerve_infer.h`:** truncated or inconsistent model and vocabulary files are
+  refused. `nerve_infer_forward` returns NULL for a token or position out of
+  range. Generation also stops at the end-of-text token.
+- **`nerve.h`:** Adam state is set to zero before it becomes denormal. One MNIST
+  epoch went from 295 s to 35 s. Trained weights can differ in the last digits.
+- **`nerve_discover.h`:** expressions are evaluated 64 rows at a time, halving
+  the time of the Feynman benchmark with identical answers.
+- **Moved:** `nerve_infer.h`, `nerve_embed.h` and `nerve_grad.h` are now in the
+  root directory, beside the other headers. Update your include paths.
+- **Fixed:** `nerve_infer.h` and `nerve_embed.h` carried an MIT identifier under
+  an Apache-2.0 notice. The licence is Apache-2.0, as in the rest of the project.
+- **Added:** `tests/test_infer.c`, `bench/infer`, `docs/BENCHMARKS.md`,
+  `CITATION.cff` and `CONTRIBUTING.md`. CMake runs all three test suites and
+  installs all five headers.
+- **Site:** rewritten, with a live equation search on the front page.
+
 ### Added — `nerve_discover.h`: symbolic regression in one header
 - **New single-header library: give it data, get back an equation.**
   `nerve_discover.h` discovers a compact, human-readable closed-form formula from

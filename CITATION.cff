@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: If you use Nerve in your work, please cite it as below.
+title: "Nerve: single-header machine learning in C"
+type: software
+authors:
+  - family-names: Küçükkarakurt
+    given-names: Fatih
+doi: 10.5281/zenodo.20432307
+repository-code: https://github.com/fkkarakurt/nerve
+url: https://fkkarakurt.github.io/Nerve/
+license: Apache-2.0

@@ -99,14 +99,15 @@ components that separate a working engine from a demonstration:
   $-0.5$ in $\exp(cx^2)$ has to cross $c=0$, where the expression collapses to
   a constant and the error is at a local maximum.
 - **A compiled evaluator.** Trees are flattened to a postfix instruction array
-  once per fitness evaluation and executed over the rows with an explicit
-  stack, so the inner loop walks contiguous memory rather than chasing child
-  pointers once per row.
+  once per fitness evaluation and executed over blocks of 64 rows, so each
+  instruction runs as one tight loop over contiguous memory rather than
+  chasing child pointers once per row.
 
 Every protected primitive is total — no domain error, no NaN, no trap — so a
 candidate that strays outside a function's domain is merely a poor candidate.
-The search is deterministic: a given seed reproduces a given run exactly, on
-every platform.
+The search is deterministic: a given seed reproduces a given run exactly with
+the same build. Across platforms the random stream is identical, but `libm` is
+not, and the search can diverge from there.
 
 # Performance
 
