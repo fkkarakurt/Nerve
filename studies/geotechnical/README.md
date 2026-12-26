@@ -10,7 +10,12 @@ reinforcement parameters.
 
 ## Data
 
-`dataset/slope_stability_dataset.csv` — 10 000 synthetic slope cases.
+The results below used 10 000 slope cases from a third party. The data is not
+included, because we cannot confirm the right to redistribute it, so **these results cannot be
+reproduced from this repository alone**. To run the study, provide your own
+`dataset/slope_stability_dataset.csv`: a header row, then these columns, with the
+reinforcement type given both as a name and as a number, as `slope_stability.c`
+reads them.
 
 | Input | Symbol | Unit |
 |-------|--------|------|
