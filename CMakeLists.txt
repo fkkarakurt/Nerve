@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.14)
 project(nerve
     # Keep in step with NERVENET_VERSION in nerve.h.
     VERSION 2.1.0
-    DESCRIPTION "Zero-dependency neural networks in a single ANSI C header"
+    DESCRIPTION "Machine learning in single C headers"
     LANGUAGES C
 )
 
@@ -56,9 +56,15 @@ endif()
 # --------------------------------------------------------------------------
 if(NERVE_BUILD_TESTS AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     enable_testing()
-    add_executable(test_nerve tests/test_nerve.c)
-    target_link_libraries(test_nerve PRIVATE nerve::nerve)
-    add_test(NAME nerve_core COMMAND test_nerve)
+    foreach(suite nerve discover infer)
+        add_executable(test_${suite} tests/test_${suite}.c)
+        target_link_libraries(test_${suite} PRIVATE nerve::nerve)
+        # Each suite writes temporary files: give it its own directory, so that
+        # ctest -j cannot make two of them collide.
+        file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/run_${suite})
+        add_test(NAME nerve_${suite} COMMAND test_${suite}
+                 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/run_${suite})
+    endforeach()
 endif()
 
 # --------------------------------------------------------------------------
@@ -66,7 +72,7 @@ endif()
 # --------------------------------------------------------------------------
 include(GNUInstallDirs)
 
-install(FILES nerve.h
+install(FILES nerve.h nerve_discover.h nerve_infer.h nerve_embed.h nerve_grad.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
 

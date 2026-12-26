@@ -16,6 +16,8 @@ test:
 	./tests/test_nerve
 	$(CC) $(CFLAGS) tests/test_discover.c -o tests/test_discover -lm
 	./tests/test_discover
+	$(CC) $(CFLAGS) tests/test_infer.c -o tests/test_infer -lm
+	./tests/test_infer
 
 # The equation-discovery figure in the README, reproduced. `bench-quick` is the
 # twelve-equation smoke test; `bench` is the full sweep and takes minutes.
@@ -35,6 +37,6 @@ clean:
 	$(MAKE) -C examples clean
 	$(MAKE) -C bench/feynman clean
 	rm -f tests/test_nerve tests/test_nerve.exe tests/nerve_c89 tests/nerve_c89.exe
-	rm -f tests/test_discover tests/test_discover.exe
+	rm -f tests/test_discover tests/test_discover.exe tests/test_infer tests/test_infer.exe
 
 .PHONY: all games test bench bench-quick check-c89 clean

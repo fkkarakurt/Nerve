@@ -48,6 +48,16 @@ jobs:
           $CC -O2 -std=c99 $WARN tests/test_discover.c -o test_discover -lm
           ./test_discover
 
+      - name: Inference test suite
+        run: |
+          set -eux
+          # Synthetic models, so nothing is downloaded. Portable build first,
+          # then whatever vector instructions the runner has.
+          $CC -O2 -std=c99 $WARN tests/test_infer.c -o test_infer -lm
+          ./test_infer
+          $CC -O3 -march=native -std=c99 $WARN tests/test_infer.c -o test_infer_native -lm
+          ./test_infer_native
+
       - name: Feynman benchmark (smoke test)
         run: |
           set -eux
@@ -69,7 +79,7 @@ jobs:
       - name: Build the studies (transformer, autodiff, encoder, MNIST)
         run: |
           set -eu
-          for f in studies/infer/*.c studies/embed/*.c studies/autograd/*.c \
+          for f in bench/infer/*.c studies/infer/*.c studies/embed/*.c studies/autograd/*.c \
                    studies/mnist/*.c studies/geotechnical/*.c studies/discover/*.c; do
             printf '  %-42s' "$f"
             $CC -O2 -std=c99 $WARN -c "$f" -o /tmp/nerve_study.o
@@ -122,6 +132,18 @@ jobs:
               tests/test_discover.c -o discover_asan -lm
           ./discover_asan
 
+      - name: Inference under sanitizers
+        env:
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+          ASAN_OPTIONS: detect_leaks=1
+        run: |
+          set -eux
+          # Includes loading truncated and corrupted model files.
+          gcc -O1 -g -std=c99 -fsanitize=address,undefined \
+              -fno-omit-frame-pointer -fno-sanitize-recover=all \
+              tests/test_infer.c -o infer_asan -lm
+          ./infer_asan
+
       - name: Examples under sanitizers
         env:
           UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
@@ -156,8 +178,10 @@ jobs:
       - name: Test suite
         run: |
           set -eux
-          gcc -O2 -std=c99 -Wall -Wextra -pedantic tests/test_nerve.c -o test_nerve.exe -lm
-          ./test_nerve.exe
+          for t in nerve discover infer; do
+            gcc -O2 -std=c99 -Wall -Wextra -pedantic tests/test_$t.c -o test_$t.exe -lm
+            ./test_$t.exe
+          done
 
       - name: Build every example
         run: |
